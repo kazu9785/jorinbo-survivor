@@ -5,15 +5,15 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
 <title>常林暴サバイバー</title>
-<meta content="2.1.0" name="app-version"/>
-<link href="manifest.webmanifest?v=2.1.0" rel="manifest"/>
+<meta content="2.2.0" name="app-version"/>
+<link href="manifest.webmanifest?v=2.2.0" rel="manifest"/>
 <meta content="#101827" name="theme-color"/>
 <meta content="yes" name="mobile-web-app-capable"/>
 <meta content="yes" name="apple-mobile-web-app-capable"/>
 <meta content="常林暴" name="apple-mobile-web-app-title"/>
-<link href="apple-touch-icon.png?v=2.1.0" rel="apple-touch-icon"/>
-<link href="icon-192.png?v=2.1.0" rel="icon" type="image/png"/>
-<link href="style.css?v=2.1.0" rel="stylesheet"/>
+<link href="apple-touch-icon.png?v=2.2.0" rel="apple-touch-icon"/>
+<link href="icon-192.png?v=2.2.0" rel="icon" type="image/png"/>
+<link href="style.css?v=2.2.0" rel="stylesheet"/><link href="expedition.css?v=2.2.0" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&amp;family=Roboto:wght@700&amp;display=swap" rel="stylesheet"/>
 <script>
 // An update token is shared by HTML, CSS and local JavaScript, including unchanged filenames.
@@ -50,7 +50,7 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <p class="update-inline-status" data-update-status="" role="status"></p>
 <button data-info-dialog="overview-guide" type="button">ゲーム概要</button>
 <button data-info-dialog="play-guide" type="button">遊び方・用語ガイド</button>
-<button data-info-dialog="release-guide" hidden="" type="button"><span class="app-version">Ver.2.1.0</span> · 更新履歴</button>
+<button data-info-dialog="release-guide" hidden="" type="button"><span class="app-version">Ver.2.2.0</span> · 更新履歴</button>
 </div>
 <p aria-live="polite" class="status-message" id="auth-status"></p>
 <button class="install-game-button" type="button">ホーム画面に追加</button>
@@ -70,7 +70,7 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <section aria-label="選択中のキャラクター" class="home-character-panel">
 <p class="home-section-label">選択中のキャラクター</p>
 <div class="selected-character"><span class="hero-portrait" id="selected-character-image" aria-hidden="true" style="--hero-sheet:url('hero_rookie.png?v=1.9.5')"></span><span id="selected-character-name">見習い（基礎型）</span></div>
-<p class="pop-note" id="home-next-goal"></p><button class="menu-btn" id="btn-equipment">装備ボックス</button><button class="menu-btn" id="btn-summon">星契召喚（結晶 <span class="crystal-balance">0</span>）</button><button class="menu-btn" id="btn-training">キャラクター育成</button><button class="menu-btn shop-btn" id="btn-character">キャラクター選択</button>
+<span id="equipped-title" hidden></span><button type="button" class="menu-btn exp-partner-btn" id="btn-partner">援護を編成<small id="partner-caption">未編成</small></button><p class="pop-note" id="home-next-goal"></p><button class="menu-btn" id="btn-equipment">装備ボックス</button><button class="menu-btn" id="btn-summon">星契召喚（結晶 <span class="crystal-balance">0</span>）</button><button class="menu-btn" id="btn-training">キャラクター育成</button><button class="menu-btn shop-btn" id="btn-character">キャラクター選択</button>
 </section>
 <section aria-label="モード選択とメニュー" class="home-play-panel">
 <h2 class="home-section-label">⚔ 冒険</h2>
@@ -78,6 +78,7 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <button class="menu-btn battle-btn" id="btn-battle">戦闘開始<small>WAVE1からWAVE100のクリアを目指す</small></button>
 <button class="menu-btn battle-btn hidden" id="btn-endless">エンドレスモードへ挑戦<small>WAVE101から開始</small></button>
 </div>
+<div class="exp-home-modes"><button type="button" id="btn-trials"><span aria-hidden="true">⚑</span>キャラの腕試し</button><button type="button" id="btn-rush"><span aria-hidden="true">♜</span>週替わりボスラッシュ</button></div>
 <h2 class="home-section-label">✨ 育成・装備</h2>
 <div class="menu-grid home-tools-grid">
 <button class="menu-btn shop-btn" id="btn-weapon">武器強化</button>
@@ -93,7 +94,7 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <p class="update-inline-status" data-update-status="" role="status"></p>
 <button data-info-dialog="overview-guide" type="button">ゲーム概要</button>
 <button data-info-dialog="play-guide" type="button">遊び方・用語ガイド</button>
-<button data-info-dialog="release-guide" hidden="" type="button"><span class="app-version">Ver.2.1.0</span> · 更新履歴</button>
+<button data-info-dialog="release-guide" hidden="" type="button"><span class="app-version">Ver.2.2.0</span> · 更新履歴</button>
 </div>
 <details class="home-settings"><summary>⚙ 設定・アカウント</summary><div class="settings-grid"><details class="control-settings"><summary>スマホ操作設定</summary>
 <label>スキルボタンの位置 <select id="control-side"><option value="right">右</option><option value="left">左</option></select></label>
@@ -247,14 +248,15 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
       <div class="hp-bar-frame health-track" id="boss-hp-meter" role="meter" aria-label="ボスのHP" aria-valuemin="0" aria-valuemax="1" aria-valuenow="1"><span class="health-fill" id="boss-hp-bar"></span></div>
       <div class="boss-notes"><span id="boss-trait"></span><span class="boss-attack-name" id="boss-attack-name">攻撃準備中...</span></div>
     </div>
-    <div aria-live="polite" class="hidden" id="wave-event-hud"></div>
+    <div aria-live="polite" class="hidden" id="wave-event-hud"></div><div id="challenge-hud" hidden></div>
   </div>
-  <div id="world-hud"><span id="stage-location"></span><div aria-label="現在地（白）とボス（赤）" id="world-minimap"><i id="map-viewport"></i><i id="map-player"></i><i hidden="" id="map-boss"></i></div></div>
+  <div id="world-hud"><span id="stage-location"></span><span id="terrain-note" hidden></span><div aria-label="現在地（白）とボス（赤）" id="world-minimap"><i id="map-viewport"></i><i id="map-player"></i><i hidden="" id="map-boss"></i></div></div>
 </div></div>
 <div id="game-area"><div hidden="" id="tutorial-hint"><span id="tutorial-message"></span><button id="tutorial-skip" type="button">案内を終了</button></div>
 <div class="hud-item equipment-durability" id="equipment-durability-hud">装備なし</div>
 <div aria-live="off" id="training-hud"></div>
-<div id="world-layer"><div aria-hidden="true" id="world-map"></div><div id="player"></div></div>
+<div id="world-layer"><div aria-hidden="true" id="world-map"></div><div aria-hidden="true" id="terrain-layer"></div><div id="player"></div></div>
+<div id="boss-finish-flash" hidden aria-hidden="true"><i></i><strong>撃破</strong><span></span></div>
 <div aria-live="polite" id="world-banner"><strong id="world-banner-title"></strong><span id="world-banner-subtitle"></span></div>
 </div>
 <div id="touch-control-bar">
@@ -268,7 +270,7 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 </div>
 </div>
 <div aria-labelledby="pause-message" aria-modal="true" class="feature-modal hidden" id="pause-modal" role="dialog">
-<div class="feature-panel"><h2 id="pause-message">一時停止中</h2><p>ゲームは止まっています。ゆっくり休んでね。</p><button class="menu-btn battle-btn" id="btn-resume">3秒後に再開</button><p>PC：Escキーでも停止・再開</p></div>
+<div class="feature-panel"><h2 id="pause-message">一時停止中</h2><p>ゲームは止まっています。ゆっくり休んでね。</p><button class="menu-btn battle-btn" id="btn-resume">3秒後に再開</button><button type="button" id="challenge-retreat" hidden>この挑戦を終了</button><p>PC：Escキーでも停止・再開</p></div>
 </div>
 <div aria-labelledby="codex-title" aria-modal="true" class="feature-modal hidden" id="codex-modal" role="dialog">
 <div class="feature-panel codex-panel persistent-panel"><header class="persistent-panel-header"><h2 id="codex-title">敵・ボス図鑑</h2><button aria-label="敵・ボス図鑑を閉じる" class="persistent-close" id="btn-close-codex">✕ 閉じる</button></header><div class="persistent-panel-content"><p id="codex-progress"></p><div id="codex-list"></div></div></div>
@@ -319,28 +321,31 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore-compat.js"></script>
-<script data-game-src="firebase-config.js?v=2.1.0" type="application/json"></script>
-<script data-game-src="audio.js?v=2.1.0" type="application/json"></script>
-<script data-game-src="oath.js?v=2.1.0" type="application/json"></script>
-<script data-game-src="presentation.js?v=2.1.0" type="application/json"></script>
-<script data-game-src="stages.js?v=2.1.0" type="application/json"></script>
-<script data-game-src="equipment.js?v=2.1.0" type="application/json"></script>
-<script data-game-src="mastery.js?v=2.1.0" type="application/json"></script>
-<script data-game-src="training.js?v=2.1.0" type="application/json"></script>
-<script data-game-src="adventure.js?v=2.1.0" type="application/json"></script>
-<script data-game-src="forge.js?v=2.1.0" type="application/json"></script>
-<script data-game-src="collision.js?v=2.1.0" type="application/json"></script>
-<script data-game-src="motion-art.js?v=2.1.0" type="application/json"></script>
-<script data-game-src="heroes.js?v=2.1.0" type="application/json"></script>
-<script data-game-src="skill-effects.js?v=2.1.0" type="application/json"></script>
-<script data-game-src="script.js?v=2.1.0" type="application/json"></script>
+<script data-game-src="firebase-config.js?v=2.2.0" type="application/json"></script>
+<script data-game-src="audio.js?v=2.2.0" type="application/json"></script>
+<script data-game-src="oath.js?v=2.2.0" type="application/json"></script>
+<script data-game-src="presentation.js?v=2.2.0" type="application/json"></script>
+<script data-game-src="stages.js?v=2.2.0" type="application/json"></script>
+<script data-game-src="equipment.js?v=2.2.0" type="application/json"></script>
+<script data-game-src="mastery.js?v=2.2.0" type="application/json"></script>
+<script data-game-src="training.js?v=2.2.0" type="application/json"></script>
+<script data-game-src="adventure.js?v=2.2.0" type="application/json"></script>
+<script data-game-src="forge.js?v=2.2.0" type="application/json"></script>
+<script data-game-src="collision.js?v=2.2.0" type="application/json"></script>
+<script data-game-src="motion-art.js?v=2.2.0" type="application/json"></script>
+<script data-game-src="heroes.js?v=2.2.0" type="application/json"></script>
+<script data-game-src="skill-effects.js?v=2.2.0" type="application/json"></script>
+<script data-game-src="expedition.js?v=2.2.0" type="application/json"></script>
+<script data-game-src="terrain.js?v=2.2.0" type="application/json"></script>
+<script data-game-src="armory.js?v=2.2.0" type="application/json"></script>
+<script data-game-src="script.js?v=2.2.0" type="application/json"></script>
 <dialog aria-labelledby="install-guide-title" class="persistent-panel" id="install-guide"><header class="persistent-panel-header"><h2 id="install-guide-title">ホーム画面に追加</h2><form method="dialog"><button aria-label="ホーム画面に追加を閉じる" class="persistent-close" type="submit">✕ 閉じる</button></form></header><div class="persistent-panel-content">
 
 <p id="install-guide-text"></p>
 <p>追加後はアイコンから起動できます。ログイン・ランキングにはインターネット接続が必要です。初回は再ログインを求められる場合があります。</p>
 
 </div></dialog>
-<script data-game-src="install.js?v=2.1.0" type="application/json"></script>
+<script data-game-src="install.js?v=2.2.0" type="application/json"></script>
 <dialog aria-labelledby="play-guide-title" class="game-info-dialog persistent-panel" id="play-guide"><header class="persistent-panel-header"><h2 id="play-guide-title">遊び方・用語ガイド</h2><form method="dialog"><button aria-label="遊び方・用語ガイドを閉じる" class="persistent-close" type="submit">✕ 閉じる</button></form></header><div class="persistent-panel-content">
 
 <p class="guide-lead">迫ってくる敵を避け、ボスを倒してWAVE100クリアを目指そう！</p>
@@ -352,7 +357,7 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <article class="pop-card"><span class="pop-icon">💎</span><h3>結晶で星契召喚</h3><p>1回10個・10連100個<br/>装備と仲間が登場！</p></article>
 <article class="pop-card"><span class="pop-icon">🏆</span><h3>目指せ100WAVE</h3><p>クリアでエンドレス解放<br/>101WAVEから挑戦！</p></article>
 </div><p class="pop-note">❤️ HPゼロ・時間切れに注意！　⏸ 一時停止でひと休み</p>
-<h3>📖 気になるところをタップ</h3><details id="help-equipment"><summary>🛡 装備・修理・保護のルール</summary><p>☆ロックでお気に入りを保護。売却と合成素材から除外されます。詳細画面で売却対象に選択した品はまとめて売却でき、ページ外の選択も対象です。「比較・詳細」で装備の能力差を確認できます。</p><p>ゴールド修理は不足耐久1につきN1G・R2G・SR4G・SSR8G・UR16Gで全回復。ロック中も修理可能です。合成修理は従来どおり素材だけで行えます。</p><p>WAVE開始時に装備の耐久を1消費。そのWAVE中は効果が続き、耐久0の装備は次のWAVEから効果がなくなります。最大耐久はN60・R90・SR130・SSR180・UR250。破損しても装備は消えません。</p><p>合成は同じキャラ・部位・グレード・シリーズの装備が対象。残す装備の耐久＋素材の残り耐久を、最大耐久まで回復します。超過分は切り捨て。特殊スキルは残す装備のものを維持し、素材は消えます。</p><p>装備中・中断データで使用中の品は、売却や合成素材にできません。売却はゴールドへ換金（耐久が少ないと価格も下がります）。装備変更は新しい挑戦から適用。中断再開は保存時の装備を使用します。</p><p>同じ特殊スキルも重複して付き、効果は加算。全体上限は確率画面を確認してください。ボックス上限は500個で、空きが足りないと召喚できません。</p><p>保護の対象は、装備中・ロック中・保存セットに登録中・中断データで使用中の装備です。売却・分解・合成素材・特殊スキル再抽選をするには、その登録を外してください。</p><p>能力比較は装備とセット効果、装備側の上限を反映します。キャラ育成やゲーム側の速度上限は含みません。ptは％補正の差です。数値は小数部分を表示しませんが、内部では端数も計算します。「表示上の差なし」でも小さな変化がある場合があります。</p></details>
+<h3>📖 気になるところをタップ</h3><details id="help-expedition"><summary>⚑ 地形・援護・腕試し・ボスラッシュ</summary><p>氷は滑り、茨と流砂は足を遅くし、渦は引き寄せます。亀裂・雷・流星は輪が縮んだ場所にダメージ。月の泉は回復。どの地形も敵を誘い込めます。</p><p>控えは操作キャラ以外の加入済みの仲間から1人。腕試しは単独で75秒。斥候の遠距離判定は165以上、旗は敵が3体通過すると失敗です。初クリアで獲得した称号をホームに飾れます。</p><p>ボスラッシュは月曜0時（日本時間）に交代。5体を同じ順番で戦い、撃破数、同数なら短い時間で今週の自己ベストを更新。1戦110秒。両チャレンジは通常の挑戦回数・耐久・中断記録に影響しません。</p></details><details id="help-equipment"><summary>🛡 装備・修理・保護のルール</summary><p>☆ロックでお気に入りを保護。売却と合成素材から除外されます。詳細画面で売却対象に選択した品はまとめて売却でき、ページ外の選択も対象です。「比較・詳細」で装備の能力差を確認できます。</p><p>ゴールド修理は不足耐久1につきN1G・R2G・SR4G・SSR8G・UR16Gで全回復。ロック中も修理可能です。合成修理は従来どおり素材だけで行えます。</p><p>WAVE開始時に装備の耐久を1消費。そのWAVE中は効果が続き、耐久0の装備は次のWAVEから効果がなくなります。最大耐久はN60・R90・SR130・SSR180・UR250。破損しても装備は消えません。</p><p>合成は同じキャラ・部位・グレード・シリーズの装備が対象。残す装備の耐久＋素材の残り耐久を、最大耐久まで回復します。超過分は切り捨て。特殊スキルは残す装備のものを維持し、素材は消えます。</p><p>装備中・中断データで使用中の品は、売却や合成素材にできません。売却はゴールドへ換金（耐久が少ないと価格も下がります）。装備変更は新しい挑戦から適用。中断再開は保存時の装備を使用します。</p><p>同じ特殊スキルも重複して付き、効果は加算。全体上限は確率画面を確認してください。ボックス上限は500個で、空きが足りないと召喚できません。</p><p>保護の対象は、装備中・ロック中・保存セットに登録中・中断データで使用中の装備です。売却・分解・合成素材・特殊スキル再抽選をするには、その登録を外してください。</p><p>能力比較は装備とセット効果、装備側の上限を反映します。キャラ育成やゲーム側の速度上限は含みません。ptは％補正の差です。数値は小数部分を表示しませんが、内部では端数も計算します。「表示上の差なし」でも小さな変化がある場合があります。</p></details>
 <details><summary>🧩 装備セット・おまかせ装備</summary><p>各装備系統に3セット保存できます。同じ系統の仲間で使うと、その仲間が習得済みのルートだけ切り替わります。保存中の装備は保護されます。セットを適用するには、登録した装備がそろい、耐久が残っている必要があります。</p><p>同シリーズは2・3・4部位で効果が強くなります。グレードが違っても有効ですが、破損品は数えません。表示される数値は各段階の合計です。</p><p>おまかせ装備は特殊スキルとセット効果を含めた簡易評価です。最強の組み合わせを保証するものではありません。結晶集めは星詠セットを優先し、候補がなければ移動速度と火力を評価します。</p></details>
 <details id="help-gacha"><summary>🎲 ガチャ・特殊スキルの抽選</summary>
 <p>1回は結晶10個、10連は100個。すべて独立した抽選で、10連の確定枠や天井はありません。宝箱の昇格演出が出ても、装備の排出率は変わりません。</p>
@@ -412,7 +417,8 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 </div></dialog>
 <dialog aria-labelledby="release-guide-title" class="game-info-dialog persistent-panel" id="release-guide"><header class="persistent-panel-header"><h2 id="release-guide-title">更新履歴</h2><form method="dialog"><button aria-label="更新履歴を閉じる" class="persistent-close" type="submit">✕ 閉じる</button></form></header><div class="persistent-panel-content">
 
-<p class="guide-lead">いま開いている版：<strong class="app-version">Ver.2.1.0</strong></p>
+<p class="guide-lead">いま開いている版：<strong class="app-version">Ver.2.2.0</strong></p>
+<article><h3>Ver.2.2.0</h3><p>地形の仕掛け、控えの援護、全22人の腕試し、週替わりボスラッシュ、とどめ演出を追加。装備は部位から選んで比較できます。</p></article>
 <article><h3>Ver.2.1.0</h3><p>全22体に個別の育成ルートを用意。戦闘の歩行・射撃・被弾の動きと、敵の進行方向が見える画像を追加しました。</p></article>
 <article><h3>Ver.2.0.0</h3><p>装備と仲間を引ける「星契召喚」が登場。見習いと6ランクの仲間21体で遊べます。</p></article>
 <article><h3>Ver.1.9.7</h3><p>自分と敵の残りHPをバーと数値で表示。通常敵のバーは頭上を追いかけ、ボスのバーは画面上部に固定されます。</p></article>
@@ -459,25 +465,30 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 </details>
 
 </div></dialog>
+<dialog class="game-info-dialog persistent-panel exp-dialog " id="partner-dialog" aria-labelledby="partner-dialog-heading"><header class="persistent-panel-header"><h2 id="partner-dialog-heading">控えの援護</h2><form method="dialog"><button class="persistent-close" type="submit">✕ 閉じる</button></form></header><div class="persistent-panel-content"><p>一緒に出撃する仲間を1人選ぼう。戦闘中、条件を満たすと自動で援護！</p><p id="partner-empty">星契召喚でもう1人仲間にすると編成できます。</p><div id="partner-list"></div></div></dialog>
+<dialog class="game-info-dialog persistent-panel exp-dialog " id="trial-dialog" aria-labelledby="trial-dialog-heading"><header class="persistent-panel-header"><h2 id="trial-dialog-heading">キャラの腕試し</h2><form method="dialog"><button class="persistent-close" type="submit">✕ 閉じる</button></form></header><div class="persistent-panel-content"><label class="exp-select">挑戦する仲間<select id="trial-select"></select></label><div class="trial-feature"><div id="trial-art"></div><div><h3 id="trial-name"></h3><p id="trial-goal"></p><p id="trial-title"></p></div></div><p class="exp-help">制限時間75秒。自分の装備で単独挑戦。初クリアで称号獲得！</p><button type="button" id="trial-start" class="exp-primary"></button><label class="exp-select">ホームに飾る称号<select id="trial-title-select"></select></label></div></dialog>
+<dialog class="game-info-dialog persistent-panel exp-dialog rush-dialog" id="rush-dialog" aria-labelledby="rush-dialog-heading"><header class="persistent-panel-header"><h2 id="rush-dialog-heading">週替わりボスラッシュ</h2><form method="dialog"><button class="persistent-close" type="submit">✕ 閉じる</button></form></header><div class="persistent-panel-content"><p id="rush-dates"></p><ol id="rush-lineup"></ol><p>5体と連戦。1戦110秒、残りHPは次の戦闘へ。控えの援護も使えます。</p><p id="rush-record"></p><button type="button" id="rush-start" class="exp-primary">五連戦に挑む</button></div></dialog>
+<dialog class="game-info-dialog exp-dialog exp-result" id="challenge-result" aria-labelledby="challenge-result-title"><h2 id="challenge-result-title"></h2><p id="challenge-result-body"></p><div><button type="button" id="challenge-home">ホームへ</button><button type="button" id="challenge-again" class="exp-primary">再挑戦</button></div></dialog>
 <dialog aria-labelledby="equipment-title" class="game-info-dialog equipment-dialog persistent-panel" id="equipment-dialog"><header class="persistent-panel-header"><h2 id="equipment-title">装備ボックス</h2><form method="dialog"><button aria-label="装備ボックスを閉じる" class="persistent-close">✕ 閉じる</button></form></header><div class="persistent-panel-content">
 
-<p>召喚結晶 <strong class="crystal-balance">0</strong> 個 ｜ <span id="equipment-box-summary"></span></p>
-<p id="equipment-box-status" role="status"></p><p>アイコンをタップして性能・装備・修理・売却を確認できます。</p><button data-guide-section="help-equipment" data-info-dialog="play-guide" type="button">📖 装備の使い方</button>
-<h3>キャラ別の装備</h3><label>キャラ <select id="equipment-character"></select></label><div class="equipment-loadout" id="equipment-loadout"></div>
-<details class="forge-panel"><summary>装備セット保存・おまかせ装備・シリーズ効果</summary>
+<div class="armory-summary"><span id="equipment-box-summary"></span><button data-guide-section="help-equipment" data-info-dialog="play-guide" type="button">装備ガイド</button></div>
+<p id="equipment-box-status" role="status"></p>
+<nav class="armory-tabs" aria-label="装備ボックスの表示"><button type="button" data-armory-view="equip">装備を選ぶ</button><button type="button" data-armory-view="box">全装備・整理</button><button type="button" data-armory-view="sets">装備セット</button></nav>
+<div class="armory-body"><section id="armory-family"><div class="armory-hero"><div id="armory-portrait"></div><div><label>装備の系統<select id="equipment-character"></select></label><small id="armory-family-caption"></small></div></div>
+<div id="armory-loadout-area"><h3>いまの装備</h3><div id="equipment-loadout"></div><button id="armory-current" type="button">装備中の詳細・取り外し</button></div></section>
+<section class="forge-panel" id="armory-sets" hidden><h3>セット・おまかせ装備</h3>
 <p>装備と育成ルートを3セット保存。登録した装備は保護されます。</p><div id="loadout-presets"></div>
 <label>おまかせの目的 <select id="auto-equipment-goal"><option value="attack">火力重視</option><option value="guard">耐久重視</option><option value="crystal">結晶集め</option></select></label><button id="auto-equipment" type="button">候補と比較を表示</button>
-<p id="series-active" style="white-space:pre-line"></p><p>同じシリーズを2〜4部位そろえると効果アップ！</p><p>錬成素材：<strong id="forge-dust">0</strong>個。装備詳細から分解・特殊スキル再抽選ができます。</p><p id="forge-status" role="status"></p></details>
-<h3>装備ボックス</h3>
-<div class="equipment-filters">
+<p id="series-active" style="white-space:pre-line"></p><p>同じシリーズを2〜4部位そろえると効果アップ！</p><p>錬成素材：<strong id="forge-dust">0</strong>個。装備詳細から分解・特殊スキル再抽選ができます。</p><p id="forge-status" role="status"></p></section>
+<section id="armory-box-area"><h3 id="armory-candidates">交換候補</h3><small id="armory-marks-key">✓ 装備中　🔒 ロック　<span>●</span> 新着</small><details class="armory-filters"><summary>絞り込み・並べ替え</summary><div class="equipment-filters">
 <label>キャラ<select id="equipment-filter-character"><option value="all">全キャラ</option></select></label>
 <label>部位<select id="equipment-filter-slot"><option value="all">全部位</option><option value="0">武器</option><option value="1">頭</option><option value="2">体</option><option value="3">足</option></select></label>
 <label>グレード<select id="equipment-filter-grade"><option value="all">すべて</option><option value="1">N</option><option value="2">R</option><option value="3">SR</option><option value="4">SSR</option><option value="5">UR</option></select></label>
 <label>特殊スキル<select id="equipment-filter-affix"><option value="all">すべて</option><option value="0">通常付き</option><option value="1">希少付き</option><option value="2">神話付き</option></select></label>
 <label>並び順<select id="equipment-sort"><option value="type">部位→キャラ→グレード</option><option value="grade">グレードが高い順</option><option value="new">入手が新しい順</option><option value="durability">残り耐久の割合が低い順</option></select></label>
 </div>
-<div class="equipment-actions"><button id="equipment-prev" type="button">前へ</button><span id="equipment-page-label"></span><button id="equipment-next" type="button">次へ</button></div>
-<div class="bulk-sale-toolbar"><button aria-pressed="false" id="toggle-sale-mode" type="button">アイコンから選んで売却</button><small id="sale-mode-help"></small><button id="select-sale-filter" type="button">絞り込み中の全件を選択</button><button id="clear-sale-selection" type="button">選択解除</button><span id="sale-summary"></span><button id="sell-selected" type="button">選択品を売却</button><small>ページ外の選択も含みます。ロック・装備中・中断使用中は除外。</small></div><div class="equipment-cards equipment-icon-grid" id="equipment-cards"></div>
+</details>
+<div class="bulk-sale-toolbar" id="armory-sales"><button aria-pressed="false" id="toggle-sale-mode" type="button">アイコンから選んで売却</button><small id="sale-mode-help"></small><button id="select-sale-filter" type="button">絞り込み中の全件を選択</button><button id="clear-sale-selection" type="button">選択解除</button><span id="sale-summary"></span><button id="sell-selected" type="button">選択品を売却</button><small>ページ外の選択も含みます。ロック・装備中・中断使用中は除外。</small></div><div class="equipment-cards equipment-icon-grid" id="equipment-cards"></div><div class="equipment-actions" id="armory-pagination"><button id="equipment-prev" type="button">前へ</button><span id="equipment-page-label"></span><button id="equipment-next" type="button">次へ</button></div></section></div>
 </div></dialog>
 <dialog aria-labelledby="oath-hero-title" class="game-info-dialog persistent-panel oath-detail" id="oath-hero-dialog"><header class="persistent-panel-header"><h2 id="oath-hero-title">仲間の詳細</h2><form method="dialog"><button class="persistent-close" type="submit">✕ 閉じる</button></form></header><div id="oath-hero-detail" class="persistent-panel-content"></div></dialog>
 <dialog aria-labelledby="summon-menu-title" class="game-info-dialog equipment-dialog persistent-panel" id="summon-menu-dialog"><header class="persistent-panel-header"><h2 id="summon-menu-title">星契召喚</h2><form method="dialog"><button aria-label="星契召喚を閉じる" class="persistent-close">✕ 閉じる</button></form></header><div class="persistent-panel-content"><p>召喚結晶 <strong class="crystal-balance">0</strong> 個</p><p>装備95％・仲間5％。人の紋章が付いた宝箱は仲間の合図！</p>
@@ -504,14 +515,14 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <dialog aria-labelledby="equipment-probability-title" class="game-info-dialog equipment-dialog persistent-panel" id="equipment-probability-dialog"><header class="persistent-panel-header"><h2 id="equipment-probability-title">排出率・特殊スキルの付与確率</h2><form method="dialog"><button aria-label="排出率・特殊スキルの付与確率を閉じる" class="persistent-close">✕ 閉じる</button></form></header><div class="persistent-panel-content">
 <div class="equipment-probability-scroll" id="equipment-probability-content"></div>
 </div></dialog>
-<script data-game-src="guide.js?v=2.1.0" type="application/json"></script>
+<script data-game-src="guide.js?v=2.2.0" type="application/json"></script>
 <dialog aria-labelledby="update-game-title" class="game-info-dialog persistent-panel" id="update-game-dialog"><header class="persistent-panel-header"><h2 id="update-game-title">最新版に更新</h2><button aria-label="最新版に更新を閉じる" class="persistent-close" id="update-game-close" type="button">✕ 閉じる</button></header><div class="persistent-panel-content">
 
 <p aria-live="polite" id="update-game-status" role="status"></p>
 <p>ログイン情報・コイン・育成データは残ります。公開直後は、反映まで少し待ってから再度お試しください。</p>
 
 </div></dialog>
-<script data-game-src="update.js?v=2.1.0" type="application/json"></script>
+<script data-game-src="update.js?v=2.2.0" type="application/json"></script>
 <script>
 (async () => {
     for (const source of document.querySelectorAll('script[data-game-src]')) {

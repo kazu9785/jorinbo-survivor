@@ -100,8 +100,10 @@ function heroFire(damage,count,size){
  const kit=getSelectedCharacter(),id=heroFamily(),range=(kit.range || (id==='tank'?420:600))+personalTrainingBonus('range');if(!closest||dist>range*range)return;
  const target=hitEnemyAim(closest),angle=Math.atan2(target.y-playerY,target.x-playerX);heroAttackAngle=angle;heroShotDuration=Math.min(195,getPlayerStats().shotInterval*.78);heroShotUntil=gameNow()+heroShotDuration;heroShots++;
  const signature=!!kit.every && heroShots%kit.every===0;
+ const salvo=currentTrial()?{hits:0,strong:false}:null;
  const strong=signature && !!kit.strike || gameData.character==='balance' && heroShots%5===0;
  if(signature && kit.heal) {
+  trialCount('remedy');
   playerCurrentHp=Math.min(playerMaxHp,playerCurrentHp+kit.heal+personalTrainingBonus('heal'));updateHpDisplay();
   heroFx(id,2,playerX,playerY,0,64);
  }
@@ -113,7 +115,7 @@ function heroFire(damage,count,size){
   const a=angle+(count>1?-.15+.3*i/(count-1):0),el=acquireBulletElement();el.className='bullet hero-bullet';
   const visual=Math.min(68,Math.max(id==='tank'?36:22,size*1.8));
   Object.assign(el.style,{width:visual+'px',height:visual+'px',left:playerX+'px',top:playerY+'px',transform:`translate(-50%,-50%) rotate(${a}rad)`});heroEffect(el,id,strong||trained?3:1);worldLayer.appendChild(el);
-  bullets.push({element:el,x:playerX,y:playerY,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,damage:damage*(strong?(kit.strike||1.75)*(1+personalTrainingBonus('strike')/100):1),hero:id,kit,pulse:signature&&i===0?kit.pulse:0,hitShape:hitPose('shot/'+id+'/'+(strong||trained?3:1),visual,visual,.5,.5,a),hit:new Set(),remaining:kit.pierce || (id==='speed'?2:1),expiresAt:gameNow()+range/speed*1000/60});
+  bullets.push({salvo,trialStrong:strong,element:el,x:playerX,y:playerY,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,damage:damage*(strong?(kit.strike||1.75)*(1+personalTrainingBonus('strike')/100):1),hero:id,kit,pulse:signature&&i===0?kit.pulse:0,hitShape:hitPose('shot/'+id+'/'+(strong||trained?3:1),visual,visual,.5,.5,a),hit:new Set(),remaining:kit.pierce || (id==='speed'?2:1),expiresAt:gameNow()+range/speed*1000/60});
  }
  heroFx(id,0,playerX+Math.cos(angle)*22,playerY+Math.sin(angle)*22,angle,38);
  playSound('hero_'+id,.32);
@@ -125,11 +127,13 @@ function heroFire(damage,count,size){
  }
 }
 function heroHit(b,e,impact=hitEnemyAim(e)){
+ trialProjectile(b);
  const {x,y}=impact;damageEnemy(e,equipmentBulletDamage(e,trainingBulletDamage(e,b.damage)));heroFx(b.hero,2,x,y,0,42);
  if(!waveEventActive||isGameOver||isPaused)return;
  const kit=b.kit || {};
- if(b.hero==='power')for(const other of [...enemies])if(other!==e&&hitEnemyArea(other,x,y,(kit.splash || 65)+personalTrainingBonus('splash')))damageEnemy(other,b.damage*(kit.splashPower || .3)*(1+personalTrainingBonus('splashPower')/100));
+ if(b.hero==='power')for(const other of [...enemies])if(other!==e&&hitEnemyArea(other,x,y,(kit.splash || 65)+personalTrainingBonus('splash'))){trialCount('splash');damageEnemy(other,b.damage*(kit.splashPower || .3)*(1+personalTrainingBonus('splashPower')/100));}
  if(b.pulse) {
+  trialCount('pulse');
   const radius=b.pulse+personalTrainingBonus('pulse');b.pulse=0;heroFx(b.hero,2,x,y,0,Math.min(240,radius*1.3));
   for(const target of [...enemies]) if(hitEnemyArea(target,x,y,radius)) damageEnemy(target,b.damage*kit.power*(1+personalTrainingBonus('pulsePower')/100));
  }

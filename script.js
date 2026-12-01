@@ -99,6 +99,7 @@ function playSound(el = "confirm", vol = 0.5) { window.GameAudio?.effect(el, vol
 // ■■■ セーブデータ管理 ■■■
 function getDefaultData() {
     return {
+        expedition: defaultExpedition(),
         journey: defaultJourney(),
         forge: defaultForge(),
         training: createDefaultTraining(),
@@ -146,6 +147,7 @@ function getPlayerMaxHp() {
     return getSelectedCharacter().hp + ((gameData.upgrade.maxHp || 1) - 1) * 5 + (runUpgrades.maxHp || 0) * 5 + trainingHpBonus() + equipmentStats().hp;
 }
 function updateCharacterDisplay() {
+    expeditionHome();
     const character = getSelectedCharacter();
     player.style.backgroundImage = 'none';
     heroSetPose(0);
@@ -300,7 +302,7 @@ let waveIntroTimer = null;
 
 function prepareWaveEvent() {
     currentWaveEvent = null;
-    if (currentWave % WAVE_EVENT_INTERVAL === 0) {
+    if (!challengeMode(gameMode) && currentWave % WAVE_EVENT_INTERVAL === 0) {
         const choices = Object.keys(WAVE_EVENTS).filter(key => key !== lastWaveEvent);
         currentWaveEvent = choices[Math.floor(Math.random() * choices.length)];
         lastWaveEvent = currentWaveEvent;
@@ -317,6 +319,9 @@ function prepareWaveEvent() {
 }
 
 function stopWaveEvent() {
+    clearTerrain();clearFinisher();
+    if(assistRun)assistRun.last=null;
+    document.getElementById('challenge-hud').hidden=true;
     bossHud.classList.add('hidden');
     stagePendingEnemies = [];
     clearWorldEffects();
@@ -387,6 +392,7 @@ function repairGameData(saved) {
     const legacyHeroes = !saved.roster;
     const repaired = saved;
     repaired.roster = repairRoster(saved.roster);
+    repaired.expedition = repairExpedition(saved.expedition);
     repaired.journey = repairJourney(saved.journey);
     repaired.forge = repairForge(saved.forge);
     repaired.training = legacyHeroes ? createDefaultTraining() : repairTraining(saved.training,repaired.roster.owned);
@@ -595,6 +601,7 @@ function enemyCodexKey(enemy) {
     return enemy.type === 'boss' ? 'boss_' + getBossType(enemy).id + (enemy.bossPhase === 2 ? '_phase2' : '') : enemy.type;
 }
 function recordEncounter(enemy) {
+    if(challengeMode(gameMode))return;
     gameData.codex ||= {};
     const key = enemyCodexKey(enemy);
     if (!Object.hasOwn(gameData.codex, key)) { gameData.codex[key] = 0; saveData(); }
@@ -602,7 +609,7 @@ function recordEncounter(enemy) {
 function recordDefeat(enemy) {
     gameData.codex ||= {};
     const key = enemyCodexKey(enemy);
-    gameData.codex[key] = (gameData.codex[key] || 0) + 1;
+    if(!challengeMode(gameMode)) gameData.codex[key] = (gameData.codex[key] || 0) + 1;
     if (runRecord && !runRecord.finalized) {
         runRecord.kills++;
         if (enemy.type === 'boss') runRecord.bosses++;
@@ -728,8 +735,9 @@ function saveDiagnosticFields(d) {
         return true;
     };
     const base = ['coins','endlessUnlocked','name','character','upgrade','skills'];
-    if (!keys(d, [...base,'codex','records','lastResult','training','equipment','journey','forge','roster'], base, 'data')) return errors;
+    if (!keys(d, [...base,'expedition','codex','records','lastResult','training','equipment','journey','forge','roster'], base, 'data')) return errors;
     check(Number.isSafeInteger(d.coins) && d.coins >= 0, 'data.coins');
+    if ('expedition' in d) check(typeof d.expedition==='string' ? packExpedition(d.expedition)===d.expedition : typeof d.expedition==='object' && d.expedition!==null,'data.expedition');
     if ('forge' in d) check(validForge(d.forge),'data.forge');
     if ('journey' in d) check(validJourney(d.journey),'data.journey');
     if ('equipment' in d) check(validEquipmentLocal(d.equipment),'data.equipment');
@@ -773,7 +781,7 @@ function diagnosticError(error, stage, data) {
     const fields = data ? saveDiagnosticFields(data) : [];
     const result = new Error(error.message);
     result.code = error.code;
-    result.diagnostic = 'Ver.2.1.0 / ' + stage + '\nプロジェクト: ' + (typeof firebaseConfig !== 'undefined' ? firebaseConfig.projectId : '不明') + '\nエラー: ' + (error.code || 'unknown') + '\n' + error.message + (data ? '\n保存形式: ' + (fields.length ? fields.slice(0,12).join(', ') : '基本項目の不一致なし（サーバー側判定の確認が必要）') : '');
+    result.diagnostic = 'Ver.2.2.0 / ' + stage + '\nプロジェクト: ' + (typeof firebaseConfig !== 'undefined' ? firebaseConfig.projectId : '不明') + '\nエラー: ' + (error.code || 'unknown') + '\n' + error.message + (data ? '\n保存形式: ' + (fields.length ? fields.slice(0,12).join(', ') : '基本項目の不一致なし（サーバー側判定の確認が必要）') : '');
     result.message = result.diagnostic;
     return result;
 }
@@ -782,7 +790,7 @@ async function diagnosticTask(stage, work) {
 }
 
 function cloudDocument(data, revision) {
-    return { data:{...data,roster:packRoster(repairRoster(data.roster)),forge:packForge(repairForge(data.forge)),training:packTraining(repairTraining(data.training,repairRoster(data.roster).owned))}, revision, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+    return { data:{...data,expedition:packExpedition(data.expedition),roster:packRoster(repairRoster(data.roster)),forge:packForge(repairForge(data.forge)),training:packTraining(repairTraining(data.training,repairRoster(data.roster).owned))}, revision, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
 }
 async function loadCloudData(user) {
     cloudReady = false;
@@ -841,7 +849,7 @@ async function flushCloudSave() {
     if (cloudWriting) { await cloudWriting; return flushCloudSave(); }
     if (!cloudDirty) return;
     clearTimeout(cloudTimer); cloudTimer = null;
-    const data = JSON.parse(JSON.stringify(gameData));
+    const data = JSON.parse(JSON.stringify(expeditionSaveData()));
     const revision = cloudRevision;
     const ref = cloudRef;
     cloudDirty = false;
@@ -876,7 +884,7 @@ async function syncCloudManually() {
     try {
         if (cloudConflict) {
             if (!confirm('別端末の最新データを読み込みます。この端末の未同期分は反映されません。続けますか？')) return;
-            localStorage.setItem(getSaveKey() + '_conflictBackup', JSON.stringify(gameData));
+            localStorage.setItem(getSaveKey() + '_conflictBackup', JSON.stringify(expeditionSaveData()));
             localStorage.removeItem(pendingSaveKey());
             cloudDirty = false;
         } else await flushCloudSave();
@@ -925,7 +933,7 @@ document.getElementById('btn-dev-start').addEventListener('click', async () => {
 
 function saveData() {
     pruneForge();
-    localStorage.setItem(getSaveKey(), JSON.stringify(gameData));
+    localStorage.setItem(getSaveKey(), JSON.stringify(expeditionSaveData()));
     scheduleCloudSave();
     updateCoinDisplays();
 }
@@ -1031,6 +1039,7 @@ function showAuthScreen() {
 }
 
 function showHomeScreen() {
+    expeditionRun=null;assistRun=null;clearTerrain();clearFinisher();
     refreshAdventureHome();
     updateReleaseHistoryAccess(isDeveloper && !!auth?.currentUser);
     equipmentRun = null;
@@ -1180,6 +1189,7 @@ async function registerAttempt(mode=gameMode) {
         return false;
     }
 
+    if(challengeMode(mode))return true;
     try {
         const ref=db.collection('players').doc(auth.currentUser.uid),character=gameData.character;
         await db.runTransaction(async transaction=>{
@@ -1197,7 +1207,7 @@ async function registerAttempt(mode=gameMode) {
 }
 
 async function saveWaveResult(wave) {
-    if (isDeveloper || waveResultSaved || !auth || !auth.currentUser || !db) return;
+    if (challengeMode(gameMode) || isDeveloper || waveResultSaved || !auth || !auth.currentUser || !db) return;
     waveResultSaved = true;
     const reachedWave = Math.max(1, Math.floor(Number(wave) || 1));
     const recordedMode=gameMode,recordedCharacter=runRecord?.character||gameData.character;
@@ -1535,18 +1545,20 @@ function attemptSkill() {
         }
         // Each skill supplies its own color and visual cue.
         trainingOnSkill();
-        if(!isDeveloper && gameData.journey.tutorial===1)completeTutorial();
+        trialCount('skill');
+        if(!challengeMode(gameMode) && !isDeveloper && gameData.journey.tutorial===1)completeTutorial();
         lastBombTime = now;
     }
 }
 
 // ■■■ メニュー操作 ■■■
-async function startNewRun(mode = 'normal') {
+async function startNewRun(mode = 'normal', hero=gameData.character) {
+    if(!heroOwned(hero))return;
     void window.GameAudio?.unlock?.();
     if (startingRun || preflightPending || homeScreen.classList.contains('hidden')) return;
     preflightPending=true;
-    try { if(!isDeveloper && !await confirmEquipmentReady())return; } finally { preflightPending=false; }
-    if (readCheckpoint() && !confirm('新しい挑戦を始めると中断データが消えます。始めますか？')) return;
+    try { if(!isDeveloper && !await confirmEquipmentReady(hero))return; } finally { preflightPending=false; }
+    if (!challengeMode(mode) && readCheckpoint() && !confirm('新しい挑戦を始めると中断データが消えます。始めますか？')) return;
     if (mode === 'test' && (!isDeveloper || !developerTest)) return;
     if (cloudConflict) { alert('ホームの「同期」で最新データを読み込んでください。'); return; }
     if (isDeveloper) applyDeveloperPreset();
@@ -1560,7 +1572,9 @@ async function startNewRun(mode = 'normal') {
     endlessButton.disabled = false;
     startingRun = false;
     if (!attemptSaved) return;
-    localStorage.removeItem(getSaveKey() + '_checkpoint');
+    gameMode=mode;expeditionStart(mode,hero);
+    if(mode==='trial')gameData.character=hero;
+    if(!challengeMode(mode)) localStorage.removeItem(getSaveKey() + '_checkpoint');
 
     if(usernameInput) gameData.name = usernameInput.value;
     saveData();
@@ -1571,7 +1585,6 @@ async function startNewRun(mode = 'normal') {
     gameClearScreen.classList.add('hidden');
     document.body.style.cursor = 'none';
 
-    gameMode = mode;
     document.getElementById('btn-dev-stop').classList.toggle('hidden', !isDeveloper || mode !== 'test');
     currentWave = gameMode === 'test' && isDeveloper && developerTest ? developerTest.wave : gameMode === 'endless' ? NORMAL_WAVE_LIMIT + 1 : 1;
     sessionCoins = 0;
@@ -1627,6 +1640,7 @@ btnRetry.addEventListener('click', async () => {
     if (!attemptSaved) return;
 
     if (isDeveloper) applyDeveloperPreset();
+    expeditionStart(gameMode,gameData.character);
     gameOverScreen.classList.add('hidden');
     currentWave = gameMode === 'test' && isDeveloper && developerTest ? developerTest.wave : gameMode === 'endless' ? NORMAL_WAVE_LIMIT + 1 : 1;
     sessionCoins = 0;
@@ -1898,6 +1912,7 @@ function getPlayerStats() {
 
 // ■■■ ゲームループ関連 ■■■
 function startWaveSequence() {
+    if(challengeMode(gameMode)){launchWaveSequence();return;}
     chooseStageRoute(()=>chooseTrainingAdaptation(launchWaveSequence));
 }
 function launchWaveSequence() {
@@ -1925,11 +1940,18 @@ function launchWaveSequence() {
     hearts = [];
     
     waveDisplay.textContent = currentWave;
-    waveTimeLeft = stageStats().time;
+    waveTimeLeft = gameMode==='trial'?75:gameMode==='rush'?110:stageStats().time;
     timerText.textContent = waveTimeLeft;
 
     waveModal.classList.remove('hidden');
-    waveTitle.textContent = `WAVE ${currentWave}`;
+    waveTitle.textContent = gameMode==='trial'?currentTrial()[0]:gameMode==='rush'?'ボスラッシュ 第'+(expeditionRun.wins+1)+'戦':'WAVE '+currentWave;
+    if(gameMode==='trial'){
+        document.getElementById('wave-stage-name').textContent=CHARACTERS[expeditionRun.hero].name+'の腕試し';
+        document.getElementById('wave-event-description').textContent=currentTrial()[4];
+    }else if(gameMode==='rush'){
+        document.getElementById('wave-stage-name').textContent=BOSS_TYPES[expeditionRun.lineup[expeditionRun.wins]].name;
+        document.getElementById('wave-event-description').textContent='残りHPを引き継いで5体撃破';
+    }
     
     waveIntroTimer = gameSetTimeout(() => {
         waveModal.classList.add('hidden');
@@ -1938,9 +1960,11 @@ function launchWaveSequence() {
 }
 
 function startBattle() {
+    const carriedHp=playerCurrentHp;
     heroResetCombat();
     trainingOnWaveStart();
     equipmentWaveStart();
+    if(gameMode==='rush' && expeditionRun.wins){playerCurrentHp=Math.min(playerMaxHp,carriedHp);updateHpDisplay();}
     document.body.style.cursor = 'none';
     resetFrameClock();
     const arena = getArenaSize();
@@ -1954,11 +1978,14 @@ function startBattle() {
     waveDeadline = gameNow() + waveTimeLeft * 1000;
     nextBarrageTime = gameNow() + 2500;
     playSound("start");
-    if (isDeveloper && gameMode === 'test' && developerTest?.bossOnly) {
+    if(gameMode==='rush'){enemiesRemaining=0;spawnBoss();}
+    else if(gameMode==='trial')startTrialBattle();
+    else if (isDeveloper && gameMode === 'test' && developerTest?.bossOnly) {
         enemiesRemaining = 0;
         spawnBoss();
         if (developerTest.phase === 2) beginBossSecondPhase(enemies.find(e => e.type === 'boss'));
     } else spawnWaveEnemies();
+    challengeHud(gameNow(),true);
     if (currentWaveEvent === 'treasure') spawnEnemy('treasure');
 
     if (animationFrameId) cancelAnimationFrame(animationFrameId);
@@ -2003,6 +2030,7 @@ function simulateCombatStep() {
     if (!isNaN(mouseX) && !isNaN(mouseY)) {
         worldMovePlayer(stats.moveSpeed);
     }
+    groundPlayerStep(oldPlayerX,oldPlayerY);
     clampPlayerPosition();
     updateTrainingCombat(oldPlayerX, oldPlayerY);
     heroUpdateMotion(oldPlayerX,oldPlayerY);
@@ -2021,13 +2049,21 @@ function simulateCombatStep() {
     // Newly fired enemy shots start moving next tick, as before.
     const movingEnemyShots=enemyBullets.length;
     updateEnemies(oldPlayerX,oldPlayerY,true);
+    tickTerrain(now);
+    if(!waveEventActive||isGameOver)return;
+    useAssist(now);
+    if(!waveEventActive||isGameOver)return;
     updateBullets();
     if (!waveEventActive || isGameOver || isPaused) return;
     updateInvoluteBullets();
     if (!waveEventActive || isGameOver || isPaused) return;
     updateEnemyBullets(oldPlayerX,oldPlayerY,movingEnemyShots);
     if (!waveEventActive || isGameOver || isPaused) return;
+    trialUpdate(now,playerX-oldPlayerX,playerY-oldPlayerY);
+    if(!waveEventActive||isGameOver)return;
+    challengeHud(now);
     applyEnemyContacts(oldPlayerX,oldPlayerY);
+    if(isGameOver)return;
     updateHearts();
     updateWorldCamera();
     updateWorldEffects();
@@ -2252,6 +2288,8 @@ function moveTreasure(e) {
         e.y = best.y;
         e.escapeAngle = best.angle;
     }
+    groundEnemyStep(e);
+    e.x=Math.max(b.left,Math.min(b.right,e.x));e.y=Math.max(b.top,Math.min(b.bottom,e.y));
     positionEnemy(e);
 }
 
@@ -2394,7 +2432,7 @@ function spawnEnemy(type) {
         const info = BOSS_TYPES[imgIndex];
         if (info.atlas != null) stageSetSprite(el, info.atlas, true);
         else el.style.backgroundImage = `url('${bossImages[imgIndex]}?v=dragons-1')`;
-        hp = Math.round((50 + currentWave * 30) * info.hp * stageStats().hp);
+        hp = gameMode==='rush' ? Math.round((34+18*expeditionRun.wins)*info.hp) : Math.round((50 + currentWave * 30) * info.hp * stageStats().hp);
         speed = info.speed * stageStats().speed;
         bossMaxHp = hp;
         coinDrop = info.reward + Math.floor(currentWave * 1.5);
@@ -2909,10 +2947,12 @@ function updateEnemies(oldPlayerX=playerX,oldPlayerY=playerY,deferContact=false)
             e.element.style.transform = 'translate(-50%, -50%)';
         }
 
-        const angle = Math.atan2(playerY - e.y, playerX - e.x);
+        const flag=expeditionRun?.flag;
+        const angle = Math.atan2((flag?.y??playerY)-e.y,(flag?.x??playerX)-e.x);
         e.x += Math.cos(angle) * moveSpeed;
         e.y += Math.sin(angle) * moveSpeed;
         
+        groundEnemyStep(e);
         clampWorldEnemy(e);
         positionEnemy(e);
 
@@ -2939,6 +2979,7 @@ function takePlayerDamage(dmg) {
     if (isGameOver || !waveEventActive) return;
     if (currentWaveEvent === 'rage') dmg = Math.ceil(dmg * 1.5);
     dmg*=1-(getSelectedCharacter().guard || (heroFamily()==='tank' ? .1 : 0));
+    dmg = assistIncoming(dmg);
     dmg = equipmentIncomingDamage(dmg);
     if (dmg <= 0) { playSound("guard", .3); updateHpDisplay(); return; }
     dmg = trainingIncomingDamage(dmg);
@@ -2979,7 +3020,7 @@ function updateHpDisplay() {
     renderHealthMeter(playerHpMeter, playerCurrentHp, playerMaxHp);
 }
 
-function damageEnemy(e, dmg) {
+function damageEnemy(e, dmg, source=gameData.character) {
     if (!waveEventActive || isGameOver || isPaused || !enemies.includes(e)) return;
     if (e.type === 'boss' && gameNow() < e.transformingUntil) return;
     e.hp -= dmg;
@@ -2995,45 +3036,38 @@ function damageEnemy(e, dmg) {
     
     if (e.type === 'boss') updateBossHpBar(e.hp);
     else renderHealthMeter(e, e.hp, e.maxHp);
-    if (e.hp <= 0) killEnemy(e);
+    if (e.hp <= 0) killEnemy(e,source);
 }
 
-function killEnemy(e) {
+function killEnemy(e,source=gameData.character) {
     if (!enemies.includes(e)) return;
     worldBurst(e.x,e.y,e.strengthTier===3?'#dab0ff':e.strengthTier===2?'#7edaff':'#ffc98b',e.type==='boss');
     enemySpatialVersion++;
     recordDefeat(e);
-    playSound("coin");
-    const reward = stageCoinReward(Math.floor(trainingCoinReward(e.coinDrop * (WAVE_EVENTS[currentWaveEvent]?.coins || 1))*routeMultipliers().coins));
-    
-    sessionCoins += reward;
-    if(gameCoinsDisplay) gameCoinsDisplay.textContent = sessionCoins;
-    
-    gameData.coins += reward;
-    equipmentDrop(e);
-    saveData();
-
-    if (reward > 0) showCoinText(e.x, e.y, reward);
-
-    if (e.type === 'boss' || Math.random() < 0.1) {
-        spawnHeart(e.x, e.y);
+    let reward=0;
+    if(!challengeMode(gameMode)){
+        playSound("coin");
+        reward=stageCoinReward(Math.floor(trainingCoinReward(e.coinDrop*(WAVE_EVENTS[currentWaveEvent]?.coins||1))*routeMultipliers().coins));
+        sessionCoins+=reward;
+        if(gameCoinsDisplay)gameCoinsDisplay.textContent=sessionCoins;
+        gameData.coins+=reward;equipmentDrop(e);saveData();
+        if(reward>0)showCoinText(e.x,e.y,reward);
+        if(e.type==='boss' || Math.random()<.1)spawnHeart(e.x,e.y);
     }
-
+    enemies.splice(enemies.indexOf(e),1);
+    if(e.type==='boss'){
+        finishBoss(e,source,gameMode==='rush'?newRushRound:waveClear);
+        return;
+    }
     e.worldNode.remove();
-    const idx = enemies.indexOf(e);
-    if (idx > -1) enemies.splice(idx, 1);
-
+    if(gameMode==='trial'){trialKill(e,source);return;}
     if (e.type === 'treasure') {
         document.getElementById('wave-event-hud').textContent = '宝物スライム撃破！ +' + reward + 'G';
         return;
     }
-    if (e.type === 'boss') {
-        waveClear();
-    } else {
-        enemiesRemaining--;
-        if(enemyCountText) enemyCountText.textContent = enemiesRemaining;
-        if (enemiesRemaining <= 0 && !isBossPhase) spawnBoss();
-    }
+    enemiesRemaining--;
+    if(enemyCountText)enemyCountText.textContent=enemiesRemaining;
+    if(enemiesRemaining<=0 && !isBossPhase)spawnBoss();
 }
 
 function spawnHeart(x, y) {
@@ -3118,6 +3152,7 @@ function gameClear() {
 }
 
 function gameOver(reason) {
+    if(challengeMode(gameMode)){endChallenge(false,reason);return;}
     finalizeRun(reason || 'HPがなくなった');
     renderRunResult('result-details');
     window.GameAudio?.scene("silent");
@@ -3201,14 +3236,14 @@ function updateContinueButton() {
 }
 document.getElementById('btn-suspend-run').addEventListener('click', async () => {
     if (waveShopScreen.classList.contains('hidden') || rewardPending || lastRewardWave !== currentWave) return;
-    if (gameMode === 'test') { alert('開発テスト中は中断保存できません。'); return; }
+    if (!rankedAdventure(gameMode)) { alert('中断保存は通常・エンドレスで使えます。'); return; }
     const button = document.getElementById('btn-suspend-run'); button.disabled = true;
     try {
         saveData();
         await flushCloudSave();
         if (cloudConflict) throw new Error('同期が必要です。ホームで同期してください。');
         const c = { version:1, mode:gameMode, wave:currentWave, character:gameData.character,
-            hp:playerCurrentHp, upgrades:{...runUpgrades}, coins:sessionCoins, record:{...runRecord},
+            partner:assistCheckpoint(), hp:playerCurrentHp, upgrades:{...runUpgrades}, coins:sessionCoins, record:{...runRecord},
             cooldown:Math.max(0,getSkillCooldown()-(gameNow()-lastBombTime)), lastEvent:lastWaveEvent, training:trainingCheckpoint(), equipment:equipmentCheckpoint(), stageRoute:{...stageRoute} };
         localStorage.setItem(getSaveKey() + '_checkpoint', JSON.stringify(c));
         stopWaveEvent(); waveShopScreen.classList.add('hidden'); gameScreen.classList.add('hidden');
@@ -3224,6 +3259,7 @@ document.getElementById('btn-continue-run').addEventListener('click', () => {
     try { localStorage.removeItem(getSaveKey() + '_checkpoint'); }
     catch (_) { alert('中断データを更新できません。再試行してください。'); return; }
     gameData.character = c.character; gameMode = c.mode; currentWave = c.wave + 1;
+    expeditionStart(c.mode,c.character,c.partner);
     resetRunUpgrades(); if(c.stageRoute&&['safe','risk'].includes(c.stageRoute.kind)&&Number.isInteger(c.stageRoute.until)&&c.stageRoute.until>=currentWave&&c.stageRoute.until<=currentWave+9)stageRoute=c.stageRoute; runUpgrades = c.upgrades; lastRewardWave = c.wave;
     equipmentStartRun(c.equipment);
     restoreTrainingCheckpoint(c.training);
@@ -3255,6 +3291,8 @@ function showBossWarning(boss, pattern) {
     worldLayer.appendChild(el); bossWarnings.push(el);
 }
 
+initExpeditionUI();
+initArmoryUI();
 initTrainingUI();
 initEquipmentUI();
 initPresentation();

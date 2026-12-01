@@ -202,13 +202,18 @@ service cloud.firestore {
     function validRoster(r) {
       return r is int && r % 2 == 1 && ((r >= 1 && r <= 31) || (r > 4194304 && r < 8388608));
     }
+    function validExpedition(x) {
+      return x is string && x.matches('1/([0-9]|1[0-9]|2[0-2])/[0-9]{1,7}/([0-9]|1[0-9]|2[0-2])/[0-9]{1,5}/[0-5]/[0-9]{1,5}')
+        && int(x.split('/')[2]) < 4194304;
+    }
     function validSaveData(d) {
       let coins=d.coins; let name=d.name;
-      return d.keys().hasOnly('coins,endlessUnlocked,name,character,upgrade,skills,codex,records,lastResult,training,equipment,journey,forge,roster'.split(','))
+      return d.keys().hasOnly('coins,endlessUnlocked,name,character,upgrade,skills,codex,records,lastResult,training,equipment,journey,forge,roster,expedition'.split(','))
         && coins is int && coins >= 0 && coins <= 9007199254740991
         && d.endlessUnlocked is bool && name is string && name.size() <= 64
         && d.character in 'rookie,balance,power,speed,tank,scout,medic,duelist,tide,falcon,bastion,spark,frost,storm,thorn,echo,solar,lunar,tempest,phoenix,void,astral'.split(',')
         && validCoreCounts(d) && validUpgrades(d.upgrade) && validSkills(d.skills)
+        && (!('expedition' in d) || validExpedition(d.expedition))
         && (!('roster' in d) || validRoster(d.roster))
         && (!('forge' in d) || validForge(d.forge))
         && (!('journey' in d) || validJourney(d.journey))
@@ -235,7 +240,7 @@ service cloud.firestore {
       return next.revision==prior.revision+1 && validSaveDocument(next)
         && (!(before.get('training',null) is string) || after.training is string)
         && (before.get('roster',1)<=31 || after.get('roster',1)>4194304)
-        && after.keys().toSet().hasAll(before.keys().toSet().intersection('forge,journey,equipment,training,roster'.split(',').toSet()));
+        && after.keys().toSet().hasAll(before.keys().toSet().intersection('forge,journey,equipment,training,roster,expedition'.split(',').toSet()));
     }
     match /gameSaves/{userId} {
       allow read, delete: if signedInAs(userId);

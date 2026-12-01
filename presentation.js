@@ -39,6 +39,7 @@ function setWorldTheme(index,boss=false){
     const map=document.getElementById('world-map');
     map.style.backgroundPosition=`${worldTheme%3*50}% ${Math.floor(worldTheme/3)*50}%`;
     if(!reducedEffects()){map.classList.remove('map-arrive');void map.offsetWidth;map.classList.add('map-arrive');}
+    prepareTerrain(worldTheme,boss);
     gameArea.style.setProperty('--stage-color',theme.color);
     gameArea.classList.toggle('world-boss',boss);
     document.getElementById('stage-location').textContent=`${theme.name} · WAVE ${currentWave}`;

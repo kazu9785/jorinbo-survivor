@@ -75,8 +75,17 @@ function renderForge(){
 }
 function markEquipmentSeen(uid){if(!gameData.forge.seen.includes(uid)&&equipmentFind(uid)){gameData.forge.seen.push(uid);saveData();}}
 function addEquipmentBadges(card,item){
- const labels=[];if(gameData.equipment.equipped.some(w=>decodeEquipment(w)?.uid===item.uid))labels.push('装備');if(equipmentLocked(item.uid))labels.push('🔒');if(!gameData.forge.seen.includes(item.uid))labels.push('NEW');
- if(labels.length){const badge=document.createElement('span');badge.className='equipment-badges';badge.textContent=labels.join(' ');card.appendChild(badge);}
+ const states=[
+  [gameData.equipment.equipped.some(w=>decodeEquipment(w)?.uid===item.uid),'✓','装備中','equipped'],
+  [equipmentLocked(item.uid),'🔒','ロック中','locked'],
+  [!gameData.forge.seen.includes(item.uid),'●','新着','new']
+ ].filter(([active])=>active);
+ if(!states.length)return;
+ const group=document.createElement('span');group.className='equipment-badges';group.setAttribute('aria-hidden','true');
+ for(const [,symbol,,style] of states){const mark=document.createElement('i');mark.className='gear-mark-'+style;mark.textContent=symbol;group.append(mark);}
+ card.append(group);
+ const stateNames=states.map(state=>state[2]).join('・');
+ card.title+=' / '+stateNames;card.setAttribute('aria-label',card.title);
 }
 function disassembleEquipment(uid){
  if(!canEditTraining()||equipmentProtected(uid))return false;const i=equipmentFind(uid);if(!i)return false;

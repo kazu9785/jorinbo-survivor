@@ -98,6 +98,7 @@ function stageFillEnemies(force = false) {
     while(available-->0 && stagePendingEnemies.length) spawnEnemy(stagePendingEnemies.shift());
 }
 function stageBossIndex() {
+    if(gameMode==='rush' && expeditionRun)return expeditionRun.lineup[expeditionRun.wins];
     // 新ボスは解禁WAVEで必ず登場。その後は全解禁済みからランダム。
     if (currentWave===100) return BOSS_TYPES.findIndex(b=>b.id==='phoenix');
     const debut=BOSS_TYPES.findIndex(b=>b.unlock===currentWave);

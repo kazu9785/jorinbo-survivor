@@ -76,13 +76,13 @@ function trainingStartRun(countUse=true) {
     const p=getTrainingProgress();
     activeTraining={character:gameData.character,route:p.route,level:p.levels[p.route]};
     resetTrainingState();
-    if (countUse && gameMode!=='test') { p.uses=Math.min(1000000000,p.uses+1); saveData(); }
+    if (countUse && rankedAdventure(gameMode)) { p.uses=Math.min(1000000000,p.uses+1); saveData(); }
 }
 function trainingLevel(character,route) {
     return (activeTraining?.legacyFamily || activeTraining?.character)===character && activeTraining.route===route ? activeTraining.level : 0;
 }
 function trainingHpBonus() { return trainingLevel('tank','c')*3+trainingLevel('rookie','b')+personalTrainingBonus('hp'); }
-function getSkillCooldown() { return bombCooldown*(1-personalTrainingBonus('cooldown')/100)*(1-.08*trainingLevel('power','b'))*equipmentStats().cooldown*(getSelectedCharacter().cooldown || 1); }
+function getSkillCooldown() { const base=bombCooldown*(1-personalTrainingBonus('cooldown')/100)*(1-.08*trainingLevel('power','b'))*equipmentStats().cooldown*(getSelectedCharacter().cooldown || 1); return currentTrial()?.[2]==='skill'?Math.min(base,8000):base; }
 function trainingSkillMultiplier() { return (1+personalTrainingBonus('skill')/100)*(1+.15*trainingLevel('power','a'))*equipmentSkillMultiplier()*(getSelectedCharacter().skill || 1); }
 function trainingSkillRadius() { return 1+.06*trainingLevel('power','a'); }
 function trainingOnSkill() { if (trainingLevel('power','c')) trainingState.surgeUntil=gameNow()+6000; }
@@ -116,7 +116,7 @@ function trainingOnWaveStart() {
     trainingState.lastCounter=-Infinity;
     trainingState.shield=2*trainingLevel('tank','a'); trainingState.nextShield=gameNow()+12000;
     playerCurrentHp=Math.min(playerMaxHp,playerCurrentHp+trainingLevel('tank','c')+personalTrainingBonus('waveHeal')); updateHpDisplay();
-    if (gameMode!=='test') {
+    if (rankedAdventure(gameMode)) {
         const p=getTrainingProgress(activeTraining?.character || gameData.character);
         if (currentWave>p.bestWave) { p.bestWave=Math.min(1000000000,currentWave); saveData(); }
     }

@@ -76,19 +76,20 @@ function openItemDetails(uid){
  appendEqText(info,'🛡 耐久 '+item.durability+' / '+EQ_MAX_DURABILITY[item.grade]+(item.durability===0?' · 破損':''),'item-durability-label');equipmentDurabilityGauge(info,item);
  const primary=document.createElement('div');primary.className='item-primary-actions';area.appendChild(primary);
  eqButton(primary,equipped?'✓ 装備中':'⚔ 装備する',!canEditTraining()||equipped||item.durability===0,()=>{equipItem(item.slot,uid);openItemDetails(uid);});
+ if(equipped)eqButton(primary,'外す',!canEditTraining(),()=>{equipItem(item.slot,'none');openItemDetails(uid);});
  eqButton(primary,equipmentLocked(uid)?'🔓 ロック解除':'🔒 ロック',!canEditTraining(),()=>toggleEquipmentLock(uid));
  if(item.durability===0)appendEqText(area,'修理すると装備効果が戻ります。','item-pop-warning');
  const effects=itemDetailPanel(area,'✨ この装備の効果');
  itemDetailChip(effects,equipmentDescription(item.slot%4,item.grade),'item-base-effect');
  const skills=document.createElement('div');skills.className='item-skill-grid';effects.appendChild(skills);
  item.skills.forEach(id=>{const a=EQ_AFFIXES[id],card=document.createElement('div');card.className='item-skill-card skill-tier-'+a.tier;appendEqText(card,['✦','◆','★'][a.tier]+' '+a.name,'item-skill-name');appendEqText(card,a.description(item.grade),'item-skill-effect');itemDetailChip(card,EQ_AFFIX_TIERS[a.tier]);skills.appendChild(card);});
- const changes=itemComparison(item).filter(d=>d.value!==0),gain=changes.filter(d=>d.key==='cooldown'?d.value<0:d.value>0).length;
- const comparison=itemDetailPanel(area,'↔ 装備すると '+(changes.length?'↑'+gain+'項目 / ↓'+(changes.length-gain)+'項目':'表示上の差なし'),true);
- appendEqText(comparison,'比較：'+(current?SERIES_NAMES[equipmentSeries(current)]+' / '+EQ_GRADES[current.grade-1]+' #'+current.uid:'未装備'),'item-muted');
+ const changes=itemComparison(item).filter(d=>d.value!==0);
+ const comparison=itemDetailPanel(area,equipped?'装備中の性能':'装備したときの変化');area.insertBefore(comparison,primary);
+ renderArmoryComparison(comparison,current,item);
+ if(!changes.length)appendEqText(comparison,equipped?'現在装備しています。':'表示上の能力差はありません。','item-muted');
  const diffs=document.createElement('div');diffs.className='item-diff-grid';comparison.appendChild(diffs);
  changes.forEach(d=>itemDetailChip(diffs,d.label+' '+(d.value>0?'+':'')+d.value+(d.unit==='ポイント'?'pt':d.unit),(d.key==='cooldown'?d.value<0:d.value>0)?'stat-gain':'stat-loss'));
- if(current)appendEqText(comparison,'現在の特殊スキル：'+equipmentAffixText(current),'item-muted');
- appendEqText(comparison,'緑はアップ、赤はダウン。端数は非表示。','item-muted');
+
  const series=itemDetailPanel(area,'🔗 '+SERIES_NAMES[equipmentSeries(item)]+'セット',true);
  const start=Math.floor(item.slot/4)*4,items=gameData.equipment.equipped.slice(start,start+4).map(decodeEquipment),before=seriesCounts(items)[equipmentSeries(item)];items[item.slot%4]=item;
  const after=seriesCounts(items)[equipmentSeries(item)];appendEqText(series,'同シリーズ：現在 '+before+'部位 → 装備後 '+after+'部位','item-set-count');
@@ -135,8 +136,9 @@ function renderAchievements(){
  const claimed=gameData.journey.claimed.includes(a.id);eqButton(card,claimed?'受取済み':isDeveloper?'開発者は報酬対象外':'報酬を受け取る',claimed||isDeveloper||a.progress()<a.goal||!canEditTraining(),()=>claimAchievement(a.id));area.appendChild(card);}
 }
 let preflightPending=false;
-async function confirmEquipmentReady(){
- const items=gameData.equipment.equipped.slice(EQ_CHARS.indexOf(heroEquipmentCharacter())*4,EQ_CHARS.indexOf(heroEquipmentCharacter())*4+4).map(decodeEquipment);
+async function confirmEquipmentReady(hero=gameData.character){
+ const family=hero==='rookie'?'balance':heroFamily(hero);
+ const items=gameData.equipment.equipped.slice(EQ_CHARS.indexOf(family)*4,EQ_CHARS.indexOf(family)*4+4).map(decodeEquipment);
  const notes=items.flatMap((item,i)=>!item?[EQ_SLOTS[i]+'：未装備']:item.durability===0?[EQ_SLOTS[i]+'：破損（効果なし）']:item.durability<=5?[EQ_SLOTS[i]+'：残り耐久'+item.durability]:[]);
  if(!notes.length)return true;
  const dialog=document.getElementById('preflight-dialog'),area=document.getElementById('preflight-notes');area.replaceChildren();notes.forEach(n=>appendEqText(area,n));
@@ -146,7 +148,7 @@ async function confirmEquipmentReady(){
 let tutorialOrigin=null;
 function tutorialTick(){
  const panel=document.getElementById('tutorial-hint');
- if(isDeveloper||gameMode==='test'||!waveEventActive||isGameOver||gameData.journey.tutorial>=2){panel.hidden=true;tutorialOrigin=null;return;}
+ if(isDeveloper||!rankedAdventure(gameMode)||!waveEventActive||isGameOver||gameData.journey.tutorial>=2){panel.hidden=true;tutorialOrigin=null;return;}
  panel.hidden=false;
  if(!tutorialOrigin)tutorialOrigin={x:playerX,y:playerY};
  if(gameData.journey.tutorial===0&&Math.hypot(playerX-tutorialOrigin.x,playerY-tutorialOrigin.y)>35){gameData.journey.tutorial=1;saveData();}

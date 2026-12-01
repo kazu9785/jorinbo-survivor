@@ -109,7 +109,7 @@ function equipmentWaveStart(){
  if(!equipmentRun)equipmentStartRun();
  equipmentRun.active=equipmentRun.ids.map(id=>{const i=equipmentFind(id);return i?.durability>0?i:null;});
  let worn=false;
- if(gameMode!=='test')equipmentRun.active.filter(Boolean).forEach(i=>{equipmentReplace({...i,durability:i.durability-1});worn=true;});
+ if(rankedAdventure(gameMode))equipmentRun.active.filter(Boolean).forEach(i=>{equipmentReplace({...i,durability:i.durability-1});worn=true;});
  // The final durability point powers this entire wave. Broken items lose effects next wave.
  const s=equipmentStats();equipmentShield=s.shield;playerMaxHp=getPlayerMaxHp();
  playerCurrentHp=Math.min(playerMaxHp,playerCurrentHp+s.heal);updateHpDisplay();
@@ -125,7 +125,7 @@ function equipmentIncomingDamage(damage){
 }
 function equipmentEnemyTier(type){return type==='boss'?0:(LEGACY_ENEMY_TIERS[type]||1);}
 function equipmentDrop(e){
- if(gameMode==='test')return false;
+ if(!rankedAdventure(gameMode))return false;
  const {chance,count}=enemyRewardProfile(e);
  if(Math.random()>=Math.min(1,(chance+equipmentStats().drop)*routeMultipliers().drops))return false;
  gameData.equipment.crystals=Math.min(1000000000,gameData.equipment.crystals+count);
@@ -211,7 +211,7 @@ function openEquipmentFusion(uid){
 function equipmentFilteredItems(){
  const val=id=>document.getElementById(id).value;
  const character=val('equipment-filter-character'),slot=val('equipment-filter-slot'),grade=val('equipment-filter-grade'),tier=val('equipment-filter-affix');
- const list=equipmentItems().filter(i=>(character==='all'||EQ_CHARS[Math.floor(i.slot/4)]===character)&&(slot==='all'||i.slot%4===Number(slot))&&(grade==='all'||i.grade===Number(grade))&&(tier==='all'||i.skills.some(a=>EQ_AFFIXES[a].tier===Number(tier))));
+ const list=equipmentItems().filter(i=>(armoryView==='equip' ? i.slot===EQ_CHARS.indexOf(equipmentViewedCharacter)*4+armorySlot : (character==='all'||EQ_CHARS[Math.floor(i.slot/4)]===character)&&(slot==='all'||i.slot%4===Number(slot)))&&(grade==='all'||i.grade===Number(grade))&&(tier==='all'||i.skills.some(a=>EQ_AFFIXES[a].tier===Number(tier))));
  const sort=val('equipment-sort');return list.sort((a,b)=>{
   if(sort==='new')return b.uid-a.uid;
   if(sort==='grade')return b.grade-a.grade||a.slot-b.slot||b.uid-a.uid;
@@ -225,12 +225,9 @@ function renderEquipment(){
  document.getElementById('dev-rare-summon').disabled=gachaBusy||!editable;
  saleSelection=new Set([...saleSelection].filter(uid=>equipmentFind(uid)&&!equipmentProtected(uid)));
  document.getElementById('equipment-box-summary').textContent=`ボックス ${d.items.length}/${EQ_BOX_LIMIT} ｜ 所持ゴールド ${gameData.coins}G`;
- const c=EQ_CHARS.indexOf(equipmentViewedCharacter),loadout=document.getElementById('equipment-loadout');loadout.replaceChildren();
- for(let s=0;s<4;s++){
-  const card=document.createElement('article');card.className='equipment-loadout-slot';const i=decodeEquipment(d.equipped[c*4+s]);
-  appendEqText(card,EQ_SLOTS[s]);if(i){card.appendChild(equipmentIcon(i.slot,i.grade,i));equipmentDurabilityGauge(card,i);eqButton(card,'比較・詳細',false,()=>openItemDetails(i.uid));appendEqText(card,`${EQ_GRADES[i.grade-1]} #${i.uid} / 耐久${i.durability}/${EQ_MAX_DURABILITY[i.grade]}${i.durability===0?'（破損）':''}`);eqButton(card,'外す',!editable,()=>equipItem(c*4+s,'none'));}else appendEqText(card,'未装備');loadout.appendChild(card);
- }
+ renderArmorySlots();
  const items=equipmentFilteredItems(),pages=Math.max(1,Math.ceil(items.length/EQ_PAGE_SIZE));equipmentPage=Math.min(equipmentPage,pages-1);
+ document.getElementById('armory-pagination').hidden=pages===1;
  document.getElementById('equipment-page-label').textContent=`${items.length}個 / ${equipmentPage+1}ページ目（全${pages}ページ）`;
  document.getElementById('equipment-prev').disabled=equipmentPage===0;document.getElementById('equipment-next').disabled=equipmentPage>=pages-1;
  const area=document.getElementById('equipment-cards');area.replaceChildren();const reserved=equipmentReservedIds();
@@ -244,7 +241,7 @@ function renderEquipment(){
  }
  renderForge();
  updateSaleSummary();
- if(!items.length)appendEqText(area,'条件に合う装備はありません。召喚するか、絞り込み条件を変更してください。');
+ if(!items.length)renderArmoryEmpty(area);
  document.getElementById('equipment-roll').disabled=gachaBusy||!editable||d.crystals<10||d.items.length>=EQ_BOX_LIMIT;
  document.getElementById('equipment-roll10').disabled=gachaBusy||!editable||d.crystals<100||d.items.length+10>EQ_BOX_LIMIT;
 }
@@ -281,9 +278,9 @@ function renderEquipmentProbabilities(){
 function initEquipmentUI(){
  const select=document.getElementById('equipment-character'),filter=document.getElementById('equipment-filter-character');
  EQ_CHARS.forEach(id=>{for(const target of [select,filter]){const o=document.createElement('option');o.value=id;o.textContent=CHARACTERS[id].name;target.appendChild(o);}});
- select.addEventListener('change',()=>{equipmentViewedCharacter=select.value;renderEquipment();});
+ select.addEventListener('change',()=>{equipmentViewedCharacter=select.value;equipmentPage=0;renderEquipment();});
  ['equipment-filter-character','equipment-filter-slot','equipment-filter-grade','equipment-filter-affix','equipment-sort'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{equipmentPage=0;renderEquipment();}));
- document.getElementById('btn-equipment').addEventListener('click',()=>{if(!canEditTraining())return;equipmentViewedCharacter=heroEquipmentCharacter();select.value=equipmentViewedCharacter;equipmentPage=0;equipmentMessage('');document.getElementById('equipment-results').replaceChildren();renderEquipment();document.getElementById('equipment-dialog').showModal();});
+ document.getElementById('btn-equipment').addEventListener('click',()=>{if(!canEditTraining())return;resetArmory();equipmentViewedCharacter=heroEquipmentCharacter();select.value=equipmentViewedCharacter;equipmentPage=0;equipmentMessage('');document.getElementById('equipment-results').replaceChildren();renderEquipment();document.getElementById('equipment-dialog').showModal();});
  document.getElementById('btn-summon').addEventListener('click',()=>{if(!canEditTraining())return;equipmentMessage('');document.getElementById('equipment-results').replaceChildren();renderEquipment();document.getElementById('summon-menu-dialog').showModal();});
  document.getElementById('equipment-roll').addEventListener('click',()=>summonEquipment(1));document.getElementById('equipment-roll10').addEventListener('click',()=>summonEquipment(10));
  document.getElementById('equipment-prev').addEventListener('click',()=>{equipmentPage=Math.max(0,equipmentPage-1);renderEquipment();});

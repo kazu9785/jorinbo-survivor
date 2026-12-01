@@ -11,6 +11,17 @@ body {
 
 .hidden { display: none !important; }
 
+/* The saved hint can paint only the inert, account-neutral home layout. */
+html[data-resume-home] #home-screen.hidden[data-awaiting-profile] { display:flex !important; }
+#home-screen[data-awaiting-profile] :is(.home-account-summary, .selected-character, #equipped-title, #partner-caption, #home-next-goal, .crystal-balance, #btn-continue-run, #btn-endless, .home-developer-area, .home-footer) { visibility:hidden; }
+#session-notice { position:fixed; z-index:6500; left:50%; bottom:max(16px,env(safe-area-inset-bottom)); transform:translateX(-50%); box-sizing:border-box; max-width:calc(100% - 28px); width:max-content; padding:9px 16px; border:1px solid #426480; border-radius:12px; background:#111e2ef5; color:#d7ebff; font:600 14px/1.55 system-ui,sans-serif; text-align:center; animation:session-status-in .15s .65s backwards; }
+#session-notice[hidden], #session-actions[hidden], #session-switch[hidden] { display:none; }
+#session-notice.session-error { animation:none; width:min(480px,calc(100% - 28px)); max-height:65vh; overflow:auto; border-color:#bca475; white-space:pre-line; }
+#session-actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:10px; }
+#session-actions button { min-height:40px; padding:7px 14px; font:inherit; color:#f4f9ff; background:#283d55; border:1px solid #7798b7; border-radius:8px; cursor:pointer; }
+@keyframes session-status-in { from {opacity:0;} to {opacity:1;} }
+
+
 #reward-screen {
     position: fixed; inset: 0; z-index: 400; padding: 24px; box-sizing: border-box;
     display: flex; align-items: center; justify-content: center; overflow: auto;
@@ -674,11 +685,6 @@ body.lite-mode #game-area .enemy, body.lite-mode #game-area .bullet, body.lite-m
 body.lite-mode #game-area::after { box-shadow:none !important; }
 body.lite-mode #game-area::before { transition:none; }
 body.lite-mode #game-area.screen-shake { animation:none !important; }
-.audio-start-modal { position:fixed; inset:0; z-index:7000; background:rgba(5,8,22,.92); display:flex; padding:20px; box-sizing:border-box; overflow:auto; cursor:default; }
-.audio-start-card { margin:auto; width:min(420px,100%); background:#192139; border:1px solid #6ccfe9; border-radius:20px; padding:24px; text-align:center; box-sizing:border-box; }
-.audio-start-card p { font-size:14px; line-height:1.7; color:#c1cde2; }
-.audio-start-card button { width:100%; margin-top:12px; min-height:48px; padding:12px; border-radius:10px; cursor:pointer; }
-#audio-start-on { background:#74e7ee; color:#122132; font-weight:bold; }
 #audio-recovery { position:fixed; bottom:calc(12px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); z-index:5500; max-width:calc(100% - 24px); width:420px; padding:12px; box-sizing:border-box; border:1px solid #8edfe9; background:#15273a; color:white; border-radius:12px; cursor:pointer; }
 body.touch-controls #audio-recovery { bottom:calc(90px + env(safe-area-inset-bottom)); }
 #audio-status { display:block; line-height:1.5; margin:8px 0; }
@@ -1079,15 +1085,29 @@ body.lite-mode .equipment-icon-tile {box-shadow:none;}
 #training-cards .training-card{--route:#69dfff;padding:14px;gap:8px;border-color:#4c6990;background:linear-gradient(160deg,#203450,#142036);overflow:hidden;}
 #training-cards .training-route-b{--route:#cc9cff;}#training-cards .training-route-c{--route:#77edb5;}
 #training-cards .route-selected{border:2px solid var(--route);box-shadow:0 0 16px #67baff25;}
-.training-route-art{position:relative;min-height:125px;border-radius:12px;background:radial-gradient(ellipse at 30% 75%,#6895ac66,transparent 70%),#0d192e;overflow:hidden;}
-.training-route-art .hero-portrait {position:absolute;left:12px;bottom:-8px;width:100px;--portrait-height:130px;filter:drop-shadow(0 0 8px #d1e9ff44);}
-.training-route-icon{position:absolute;right:22px;bottom:15px;font-size:50px;line-height:1;filter:drop-shadow(0 3px 5px #0008);}
+.training-route-art {
+    --training-art-height:clamp(132px,12vw,170px);
+    position:relative; isolation:isolate; height:var(--training-art-height);
+    border-radius:10px; overflow:hidden;
+    background:radial-gradient(ellipse at 20% 85%,#3c566c 0,transparent 55%),#101c2e;
+}
+.training-route-illustration {
+    position:absolute; top:50%; right:0; transform:translateY(-50%);
+    width:min(75%,calc(var(--training-art-height) * 1.33333)); aspect-ratio:4 / 3;
+    background-repeat:no-repeat;
+    -webkit-mask-image:linear-gradient(to right,transparent,#000 21%);
+    mask-image:linear-gradient(to right,transparent,#000 21%);
+}
+.training-route-art .hero-portrait {
+    position:absolute; left:1%; bottom:0; width:32%; --portrait-height:96%;
+    filter:drop-shadow(2px 2px 6px #061222aa);
+}
 .training-route-badge{position:absolute;top:8px;right:8px;background:#0b193c;color:var(--route);font-size:11px;font-weight:bold;padding:3px 8px;border:1px solid var(--route);border-radius:20px;}
 .training-stars{color:#ffdc75;font-size:24px;letter-spacing:4px;}.training-card details{font-size:12px;color:#dbeaff;}.training-card summary{cursor:pointer;color:#b6e4ff;padding:5px 0;}
 .training-progress{padding:10px;border-radius:10px;background:#0c1c30;font-size:12px;margin-top:auto;}.training-progress progress{width:100%;height:9px;accent-color:var(--route);}.training-hint{font-size:11px;color:#bdd0e5;}
 #training-dialog .training-buy{background:linear-gradient(110deg,#255ca8,#167f92);border-color:#71cee5;font-weight:bold;font-size:13px;}
 #training-dialog .training-equip{font-size:12px;}.training-max{margin-top:auto!important;color:#ffe082;font-weight:bold;}
-@media(max-width:700px){#training-summary.training-hero{padding:12px;gap:14px;}.training-hero-name{font-size:20px;}.training-hero .hero-portrait {width:85px;--portrait-height:110px;}.training-route-art{min-height:105px;}.training-route-art .hero-portrait {--portrait-height:115px;}.training-route-icon{right:25%;}}
+@media(max-width:700px){#training-summary.training-hero{padding:12px;gap:14px;}.training-hero-name{font-size:20px;}.training-hero .hero-portrait {width:85px;--portrait-height:110px;}.training-route-art{--training-art-height:clamp(132px,39vw,184px);}}
 
 .codex-tier-title{grid-column:1/-1;border-bottom:1px solid #6082b2;padding:10px 0;color:#bfe9ff;}.enemy-tier-1{filter:none;}.enemy-tier-2{filter:drop-shadow(0 0 4px #66caff);}.enemy-tier-3{filter:drop-shadow(0 0 6px #b27dff);}.enemy-tier-4{filter:drop-shadow(0 0 8px #ff7b4b);}.enemy-tier-5{filter:drop-shadow(0 0 9px #ffd86e);}.enemy-crystal-rare{filter:drop-shadow(0 0 10px #9fffe8) drop-shadow(0 0 3px #fff);}.stage-bullet-tier-4{background:#ff875b;}.stage-bullet-tier-5{background:#ffe18c;}
 

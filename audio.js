@@ -10,7 +10,7 @@
     } catch (_) {}
     let ctx, musicGain, effectsGain, master, timer, next = 0, step = 0, mode = 'menu';
     const voices = new Set(), cooldown = new Map();
-    let primed = false, audioChoiceMade = false, noiseBuffer, lastTrack = '';
+    let primed = false, noiseBuffer, lastTrack = '';
     const active = id => {const el=document.getElementById(id);return !!el && (el.tagName==='DIALOG'?el.open:!el.classList.contains('hidden'));};
     function currentTrack(){
         if(mode!=='menu')return mode;
@@ -23,9 +23,9 @@
         const el = document.getElementById('audio-status');
         const supported = !!(window.AudioContext || window.webkitAudioContext);
         const blocked = !ctx || ctx.state !== 'running';
-        if (el) el.textContent = !supported ? 'このブラウザでは音声を利用できません。' : settings.muted ? 'ミュート中' : settings.music === 0 && settings.effects === 0 ? '音量が0です。スライダーで調整してください。' : blocked ? '音声が停止中です。再開ボタンをタップしてください。' : mode === 'silent' ? '一時停止・待機中' : '音声の再生準備ができています。';
+        if (el) el.textContent = !supported ? 'このブラウザでは音声を利用できません。' : settings.muted ? 'ミュート中' : settings.music === 0 && settings.effects === 0 ? '音量が0です。スライダーで調整してください。' : !ctx ? '画面をタップすると音声が始まります。' : blocked ? '音声が停止中です。再開ボタンをタップしてください。' : mode === 'silent' ? '一時停止・待機中' : '音声の再生準備ができています。';
         const recovery = document.getElementById('audio-recovery');
-        if (recovery) recovery.classList.toggle('hidden', !supported || !audioChoiceMade || settings.muted || document.hidden || mode === 'silent' || !blocked);
+        if (recovery) recovery.classList.toggle('hidden', !supported || !ctx || settings.muted || document.hidden || mode === 'silent' || !blocked);
     }
     const tracks = {
         shop: { bpm: 98, roots:[48,55,53,55], melody:[12,16,19,16,14,19,21,19], type:'sine' },
@@ -94,7 +94,7 @@
         voices.clear();
     }
     async function unlock() {
-        if (document.hidden || !audioChoiceMade || settings.muted) { audioStatus(); return; }
+        if (document.hidden || settings.muted) { audioStatus(); return; }
         try {
             if (!ctx || ctx.state === 'closed') {
                 stopVoices();
@@ -140,7 +140,7 @@
         stopVoices(); tick(); audioStatus();
     }
     function effect(name, volume = 0.5) {
-        if (!audioChoiceMade || !ctx || ctx.state !== 'running' || settings.muted || document.hidden) return;
+        if (!ctx || ctx.state !== 'running' || settings.muted || document.hidden) return;
         const now = ctx.currentTime;
         const limit = name.startsWith('hero_') ? .09 : { shot: 0.10, hit: 0.09, coin: 0.10, hurt: 0.16 }[name] || 0.05;
         if (now - (cooldown.get(name) ?? -10) < limit) return;
@@ -196,7 +196,7 @@
             tone(f,d,type,Math.min(1, Math.max(0, volume)) * (name === 'shot' || name === 'hit' || name.startsWith('hero_') ? 0.10 : 0.24),effectsGain,now+delay,end);
     }
     document.addEventListener('click', e=>{
-        const b=e.target.closest?.('button');if(!b||b.disabled||b.closest('#audio-settings,.audio-start-modal'))return;
+        const b=e.target.closest?.('button');if(!b||b.disabled||b.closest('#audio-settings'))return;
         if(b.classList.contains('persistent-close'))effect('ui_close',.25);
         else if(b.id.startsWith('upgrade-')||b.classList.contains('training-buy'))effect('upgrade',.3);
         else if(b.dataset.infoDialog||b.classList.contains('menu-btn')||['btn-equipment','btn-training'].includes(b.id))effect('ui_open',.2);
@@ -246,34 +246,11 @@
         effect('confirm');
     }
     document.getElementById('audio-resume').addEventListener('click', restartAudio);
-    const prompt = document.createElement('div');
-    prompt.className = 'audio-start-modal';
-    prompt.setAttribute('role', 'dialog');
-    prompt.setAttribute('aria-modal', 'true');
-    prompt.setAttribute('aria-labelledby', 'audio-choice-title');
-    prompt.innerHTML = '<div class="audio-start-card"><h2 id="audio-choice-title">音をつけて遊ぶ？</h2><p>あとから「♫ 音量」で変更できます。</p><button id="audio-start-on" type="button">音ありで開始</button><button id="audio-start-off" type="button">音なしで開始</button><p>音が聞こえない場合は本体の音量・消音設定・Bluetoothの接続先も確認してね。</p></div>';
-    document.body.appendChild(prompt);
     const recovery = document.createElement('button');
     recovery.id = 'audio-recovery'; recovery.type = 'button'; recovery.className = 'hidden';
     recovery.textContent = '音声が停止中です · タップして再開';
     document.body.appendChild(recovery);
     recovery.addEventListener('click', restartAudio);
-    function chooseAudio(enabled) {
-        audioChoiceMade = true;
-        settings.muted = !enabled;
-        if (enabled && settings.music === 0 && settings.effects === 0) { settings.music = 25; settings.effects = 40; }
-        document.getElementById('audio-muted').checked = settings.muted;
-        document.getElementById('audio-music').value = settings.music;
-        document.getElementById('audio-effects').value = settings.effects;
-        try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (_) {}
-        prompt.remove();
-        // ユーザーのタップ処理の中で直接開始する。
-        if (enabled) void unlock();
-        else { volumes(); stopVoices(); }
-        audioStatus();
-    }
-    document.getElementById('audio-start-on').addEventListener('click', () => chooseAudio(true));
-    document.getElementById('audio-start-off').addEventListener('click', () => chooseAudio(false));
     audioStatus();
     panel.addEventListener('pointerdown', e => e.stopPropagation());
     panel.addEventListener('pointerdown', unlock);

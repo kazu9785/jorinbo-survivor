@@ -184,13 +184,37 @@ function trainingUpgrade(id,route) {
     if (!gate || (p.bestWave<gate.wave && p.uses<gate.uses) || gameData.coins<gate.cost) return false;
     gameData.coins-=gate.cost;p.levels[route]++;saveData();renderTraining();return true;
 }
-const TRAINING_VISUALS = {
- ...Object.fromEntries(Object.entries(PERSONAL_ROUTES).map(([id,routes])=>[id,routes.map(r=>[r.icon,r.label])])),
- rookie:[['🎯','少しずつ火力アップ'],['💚','基礎体力をつける'],['👟','移動に慣れよう']],
- balance:[['⚔️','当て続けて火力アップ'],['⚖️','WAVEごとに攻守を選ぶ'],['💰','コイン集めが得意']],
- power:[['🔮','大きな魔法で一掃'],['⌛','スキルを早く使える'],['🔥','スキルの後も攻める']],
- speed:[['🎯','遠くから大ダメージ'],['💨','動きながら連射'],['🐉','ボスへの切り札']],
- tank:[['🛡️','シールドで身を守る'],['💥','受けた攻撃に反撃'],['💚','HPと回復で粘る']]
+// Each triptych is painted in route order (a, b, c). Rows are explicit so
+// adding a hero or changing the roster's display order cannot shift the artwork.
+const TRAINING_ART_SHEETS = [
+    ['rookie', 'balance', 'power', 'speed'],
+    ['tank', 'scout', 'medic', 'duelist'],
+    ['tide', 'falcon', 'bastion', 'spark'],
+    ['frost', 'storm', 'thorn', 'echo'],
+    ['solar', 'lunar', 'tempest', 'phoenix'],
+    ['void', 'astral']
+];
+function trainingRouteArtwork(heroId, routeId) {
+    const sheet = TRAINING_ART_SHEETS.findIndex(heroes => heroes.includes(heroId));
+    const heroes = TRAINING_ART_SHEETS[sheet];
+    const row = heroes.indexOf(heroId);
+    const column = ['a', 'b', 'c'].indexOf(routeId);
+    const image = document.createElement('span');
+    image.className = 'training-route-illustration';
+    image.setAttribute('aria-hidden', 'true');
+    const file = 'training-art-' + String(sheet + 1).padStart(2, '0') + '.webp?v=2.2.1';
+    image.style.backgroundImage = 'url("' + gameAssetUrl(file) + '")';
+    image.style.backgroundSize = '300% ' + (heroes.length * 100) + '%';
+    image.style.backgroundPosition = (column * 50) + '% ' + (row * 100 / (heroes.length - 1)) + '%';
+    return image;
+}
+const TRAINING_TAGLINES = {
+ ...Object.fromEntries(Object.entries(PERSONAL_ROUTES).map(([id,routes])=>[id,routes.map(r=>r.label)])),
+ rookie:['少しずつ火力アップ','基礎体力をつける','移動に慣れよう'],
+ balance:['当て続けて火力アップ','WAVEごとに攻守を選ぶ','コイン集めが得意'],
+ power:['大きな魔法で一掃','スキルを早く使える','スキルの後も攻める'],
+ speed:['遠くから大ダメージ','動きながら連射','ボスへの切り札'],
+ tank:['シールドで身を守る','受けた攻撃に反撃','HPと回復で粘る']
 };
 function renderTraining() {
  const id=trainingViewedCharacter,p=getTrainingProgress(id),character=CHARACTERS[id];
@@ -205,11 +229,10 @@ function renderTraining() {
   const level=p.levels[route.id],gate=TRAINING_GATES[level],selected=p.route===route.id;
   const card=document.createElement('article');card.className='training-card training-route-'+route.id+(selected?' route-selected':'');
   const art=document.createElement('div');art.className='training-route-art';
-  art.appendChild(heroPortrait(character));
-  const icon=document.createElement('span');icon.className='training-route-icon';icon.textContent=TRAINING_VISUALS[id][index][0];icon.setAttribute('aria-hidden','true');art.appendChild(icon);
+  art.append(trainingRouteArtwork(id, route.id), heroPortrait(character));
   const badge=document.createElement('span');badge.className='training-route-badge';badge.textContent=selected?(level?'✓ 選択中':'選択中・未解放'):level?'解放済み':'未解放';art.appendChild(badge);card.appendChild(art);
   const title=document.createElement('h3');title.textContent=route.name;card.appendChild(title);
-  appendEqText(card,TRAINING_VISUALS[id][index][1],'training-tagline');
+  appendEqText(card,TRAINING_TAGLINES[id][index],'training-tagline');
   const stars=document.createElement('div');stars.className='training-stars';stars.textContent='★'.repeat(level)+'☆'.repeat(5-level);stars.setAttribute('aria-label','レベル'+level+'、最大5');card.appendChild(stars);
   const detail=document.createElement('details');const summary=document.createElement('summary');summary.textContent='✨ 効果を見る';detail.appendChild(summary);
   appendEqText(detail,level?'現在：'+route.effect(level):'まだ効果はありません。');if(gate)appendEqText(detail,'次のLv.'+(level+1)+'：'+route.effect(level+1));card.appendChild(detail);

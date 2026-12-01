@@ -5,15 +5,23 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
 <title>常林暴サバイバー</title>
-<meta content="2.2.0" name="app-version"/>
-<link href="manifest.webmanifest?v=2.2.0" rel="manifest"/>
+<script>
+// この印は表示の先読み専用。ログインや操作の可否はFirebaseで確認する。
+try {
+    if (localStorage.getItem('jorinbo-resume-home') === '1') {
+        document.documentElement.setAttribute('data-resume-home', '');
+    }
+} catch (_) {}
+</script>
+<meta content="2.2.1" name="app-version"/>
+<link href="manifest.webmanifest?v=2.2.1" rel="manifest"/>
 <meta content="#101827" name="theme-color"/>
 <meta content="yes" name="mobile-web-app-capable"/>
 <meta content="yes" name="apple-mobile-web-app-capable"/>
 <meta content="常林暴" name="apple-mobile-web-app-title"/>
-<link href="apple-touch-icon.png?v=2.2.0" rel="apple-touch-icon"/>
-<link href="icon-192.png?v=2.2.0" rel="icon" type="image/png"/>
-<link href="style.css?v=2.2.0" rel="stylesheet"/><link href="expedition.css?v=2.2.0" rel="stylesheet"/>
+<link href="apple-touch-icon.png?v=2.2.1" rel="apple-touch-icon"/>
+<link href="icon-192.png?v=2.2.1" rel="icon" type="image/png"/>
+<link href="style.css?v=2.2.1" rel="stylesheet"/><link href="expedition.css?v=2.2.1" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&amp;family=Roboto:wght@700&amp;display=swap" rel="stylesheet"/>
 <script>
 // An update token is shared by HTML, CSS and local JavaScript, including unchanged filenames.
@@ -30,7 +38,11 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 </script>
 </head>
 <body>
-<div id="auth-screen">
+<aside id="session-notice" aria-live="polite" aria-atomic="true">
+<span id="session-message">ホームを読み込み中…</span>
+<div id="session-actions" hidden><button id="session-retry" type="button">再試行</button><button id="session-switch" type="button" hidden>別のアカウントでログイン</button></div>
+</aside>
+<div id="auth-screen" class="hidden">
 <div class="auth-container">
 <h1 class="game-title">常林暴<br/>サバイバー</h1>
 <h2 class="auth-title">PLAYER LOGIN</h2>
@@ -50,14 +62,14 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <p class="update-inline-status" data-update-status="" role="status"></p>
 <button data-info-dialog="overview-guide" type="button">ゲーム概要</button>
 <button data-info-dialog="play-guide" type="button">遊び方・用語ガイド</button>
-<button data-info-dialog="release-guide" hidden="" type="button"><span class="app-version">Ver.2.2.0</span> · 更新履歴</button>
+<button data-info-dialog="release-guide" hidden="" type="button"><span class="app-version">Ver.2.2.1</span> · 更新履歴</button>
 </div>
 <p aria-live="polite" class="status-message" id="auth-status"></p>
 <button class="install-game-button" type="button">ホーム画面に追加</button>
 <button class="ranking-open-btn" id="btn-auth-ranking">ランキングを見る</button>
 </div>
 </div>
-<div class="hidden" id="home-screen">
+<div class="hidden" id="home-screen" data-awaiting-profile="" aria-busy="true" inert>
 <div class="home-container home-dashboard">
 <header class="home-header">
 <h1 class="game-title">常林暴<span>サバイバー</span></h1>
@@ -94,7 +106,7 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <p class="update-inline-status" data-update-status="" role="status"></p>
 <button data-info-dialog="overview-guide" type="button">ゲーム概要</button>
 <button data-info-dialog="play-guide" type="button">遊び方・用語ガイド</button>
-<button data-info-dialog="release-guide" hidden="" type="button"><span class="app-version">Ver.2.2.0</span> · 更新履歴</button>
+<button data-info-dialog="release-guide" hidden="" type="button"><span class="app-version">Ver.2.2.1</span> · 更新履歴</button>
 </div>
 <details class="home-settings"><summary>⚙ 設定・アカウント</summary><div class="settings-grid"><details class="control-settings"><summary>スマホ操作設定</summary>
 <label>スキルボタンの位置 <select id="control-side"><option value="right">右</option><option value="left">左</option></select></label>
@@ -321,31 +333,31 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore-compat.js"></script>
-<script data-game-src="firebase-config.js?v=2.2.0" type="application/json"></script>
-<script data-game-src="audio.js?v=2.2.0" type="application/json"></script>
-<script data-game-src="oath.js?v=2.2.0" type="application/json"></script>
-<script data-game-src="presentation.js?v=2.2.0" type="application/json"></script>
-<script data-game-src="stages.js?v=2.2.0" type="application/json"></script>
-<script data-game-src="equipment.js?v=2.2.0" type="application/json"></script>
-<script data-game-src="mastery.js?v=2.2.0" type="application/json"></script>
-<script data-game-src="training.js?v=2.2.0" type="application/json"></script>
-<script data-game-src="adventure.js?v=2.2.0" type="application/json"></script>
-<script data-game-src="forge.js?v=2.2.0" type="application/json"></script>
-<script data-game-src="collision.js?v=2.2.0" type="application/json"></script>
-<script data-game-src="motion-art.js?v=2.2.0" type="application/json"></script>
-<script data-game-src="heroes.js?v=2.2.0" type="application/json"></script>
-<script data-game-src="skill-effects.js?v=2.2.0" type="application/json"></script>
-<script data-game-src="expedition.js?v=2.2.0" type="application/json"></script>
-<script data-game-src="terrain.js?v=2.2.0" type="application/json"></script>
-<script data-game-src="armory.js?v=2.2.0" type="application/json"></script>
-<script data-game-src="script.js?v=2.2.0" type="application/json"></script>
+<script data-game-src="firebase-config.js?v=2.2.1" type="application/json"></script>
+<script data-game-src="audio.js?v=2.2.1" type="application/json"></script>
+<script data-game-src="oath.js?v=2.2.1" type="application/json"></script>
+<script data-game-src="presentation.js?v=2.2.1" type="application/json"></script>
+<script data-game-src="stages.js?v=2.2.1" type="application/json"></script>
+<script data-game-src="equipment.js?v=2.2.1" type="application/json"></script>
+<script data-game-src="mastery.js?v=2.2.1" type="application/json"></script>
+<script data-game-src="training.js?v=2.2.1" type="application/json"></script>
+<script data-game-src="adventure.js?v=2.2.1" type="application/json"></script>
+<script data-game-src="forge.js?v=2.2.1" type="application/json"></script>
+<script data-game-src="collision.js?v=2.2.1" type="application/json"></script>
+<script data-game-src="motion-art.js?v=2.2.1" type="application/json"></script>
+<script data-game-src="heroes.js?v=2.2.1" type="application/json"></script>
+<script data-game-src="skill-effects.js?v=2.2.1" type="application/json"></script>
+<script data-game-src="expedition.js?v=2.2.1" type="application/json"></script>
+<script data-game-src="terrain.js?v=2.2.1" type="application/json"></script>
+<script data-game-src="armory.js?v=2.2.1" type="application/json"></script>
+<script data-game-src="script.js?v=2.2.1" type="application/json"></script>
 <dialog aria-labelledby="install-guide-title" class="persistent-panel" id="install-guide"><header class="persistent-panel-header"><h2 id="install-guide-title">ホーム画面に追加</h2><form method="dialog"><button aria-label="ホーム画面に追加を閉じる" class="persistent-close" type="submit">✕ 閉じる</button></form></header><div class="persistent-panel-content">
 
 <p id="install-guide-text"></p>
 <p>追加後はアイコンから起動できます。ログイン・ランキングにはインターネット接続が必要です。初回は再ログインを求められる場合があります。</p>
 
 </div></dialog>
-<script data-game-src="install.js?v=2.2.0" type="application/json"></script>
+<script data-game-src="install.js?v=2.2.1" type="application/json"></script>
 <dialog aria-labelledby="play-guide-title" class="game-info-dialog persistent-panel" id="play-guide"><header class="persistent-panel-header"><h2 id="play-guide-title">遊び方・用語ガイド</h2><form method="dialog"><button aria-label="遊び方・用語ガイドを閉じる" class="persistent-close" type="submit">✕ 閉じる</button></form></header><div class="persistent-panel-content">
 
 <p class="guide-lead">迫ってくる敵を避け、ボスを倒してWAVE100クリアを目指そう！</p>
@@ -398,7 +410,7 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <dl><dt>WAVE</dt><dd>敵とボスを倒す1ステージの区切り。最高到達WAVEは到達記録で、クリア数とは異なります。</dd><dt>コインラッシュ</dt><dd>獲得コインが増えるイベント。</dd><dt>暴走WAVE</dt><dd>敵が強化されるイベント。接触や敵弾に注意。</dd><dt>宝物スライム</dt><dd>素早く逃げる特別な敵。制限時間内に倒してコインを狙おう。</dd><dt>弾幕地獄</dt><dd>追加の弾幕が発生するイベント。</dd><dt>ボス攻撃予告</dt><dd>黄色の扇形は狙い方向、リングは全方向・回転攻撃の目印。全ての危険範囲を示すものではなく、後続弾は方向が変わることもあります。</dd><dt>挑戦回数</dt><dd>新しい挑戦を開始した回数。ランキングは全体、育成画面はキャラ別の使用回数を表示します。</dd></dl>
 </details>
 <details><summary>音が出ない・動作が重いとき</summary>
-<p>起動時に「音ありで開始」を選択。音が止まったら再開ボタン、または「♫ 音量」の「音声を開始・再開」をタップしてください。ミュート設定・BGMと効果音の音量、本体音量やBluetoothの接続先も確認できます。</p>
+<p>画面をタップまたはクリックすると、前回の音量で再生します。「♫ 音量」でミュートや音量を変更できます。音が止まったら「音声を開始・再開」を押してください。</p>
 <p>動作が重い場合はホームの「軽量モード」をオン。数字・発光・画面揺れなどを減らします。敵の数・強さは変わりません。</p>
 </details>
 <details><summary>ホーム画面への追加・友達への共有</summary>
@@ -417,7 +429,8 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 </div></dialog>
 <dialog aria-labelledby="release-guide-title" class="game-info-dialog persistent-panel" id="release-guide"><header class="persistent-panel-header"><h2 id="release-guide-title">更新履歴</h2><form method="dialog"><button aria-label="更新履歴を閉じる" class="persistent-close" type="submit">✕ 閉じる</button></form></header><div class="persistent-panel-content">
 
-<p class="guide-lead">いま開いている版：<strong class="app-version">Ver.2.2.0</strong></p>
+<p class="guide-lead">いま開いている版：<strong class="app-version">Ver.2.2.1</strong></p>
+<article><h3>Ver.2.2.1</h3><p>戦闘後はホームへ直接戻ります。音量は前回の設定を引き継ぎます。全22人の育成カードに、ルートごとのイラストを追加しました。</p></article>
 <article><h3>Ver.2.2.0</h3><p>地形の仕掛け、控えの援護、全22人の腕試し、週替わりボスラッシュ、とどめ演出を追加。装備は部位から選んで比較できます。</p></article>
 <article><h3>Ver.2.1.0</h3><p>全22体に個別の育成ルートを用意。戦闘の歩行・射撃・被弾の動きと、敵の進行方向が見える画像を追加しました。</p></article>
 <article><h3>Ver.2.0.0</h3><p>装備と仲間を引ける「星契召喚」が登場。見習いと6ランクの仲間21体で遊べます。</p></article>
@@ -515,17 +528,27 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <dialog aria-labelledby="equipment-probability-title" class="game-info-dialog equipment-dialog persistent-panel" id="equipment-probability-dialog"><header class="persistent-panel-header"><h2 id="equipment-probability-title">排出率・特殊スキルの付与確率</h2><form method="dialog"><button aria-label="排出率・特殊スキルの付与確率を閉じる" class="persistent-close">✕ 閉じる</button></form></header><div class="persistent-panel-content">
 <div class="equipment-probability-scroll" id="equipment-probability-content"></div>
 </div></dialog>
-<script data-game-src="guide.js?v=2.2.0" type="application/json"></script>
+<script data-game-src="guide.js?v=2.2.1" type="application/json"></script>
 <dialog aria-labelledby="update-game-title" class="game-info-dialog persistent-panel" id="update-game-dialog"><header class="persistent-panel-header"><h2 id="update-game-title">最新版に更新</h2><button aria-label="最新版に更新を閉じる" class="persistent-close" id="update-game-close" type="button">✕ 閉じる</button></header><div class="persistent-panel-content">
 
 <p aria-live="polite" id="update-game-status" role="status"></p>
 <p>ログイン情報・コイン・育成データは残ります。公開直後は、反映まで少し待ってから再度お試しください。</p>
 
 </div></dialog>
-<script data-game-src="update.js?v=2.2.0" type="application/json"></script>
+<script data-game-src="update.js?v=2.2.1" type="application/json"></script>
 <script>
 (async () => {
-    for (const source of document.querySelectorAll('script[data-game-src]')) {
+    document.getElementById('session-retry').addEventListener('click', () => location.reload());
+    const sources = document.querySelectorAll('script[data-game-src]');
+    // 取得を並行し、依存関係があるスクリプトは元の順番で実行する。
+    for (const source of sources) {
+        const preload = document.createElement('link');
+        preload.rel = 'preload';
+        preload.as = 'script';
+        preload.href = gameAssetUrl(source.dataset.gameSrc);
+        document.head.appendChild(preload);
+    }
+    for (const source of sources) {
         const script = document.createElement('script');
         script.src = gameAssetUrl(source.dataset.gameSrc);
         script.async = false;
@@ -536,8 +559,11 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
                 document.body.appendChild(script);
             });
         } catch (_) {
-            const message = document.getElementById('auth-status');
-            if (message) message.textContent = 'ファイルを読み込めませんでした：' + source.dataset.gameSrc.split('?')[0] + '。通信を確認してページを再読み込みしてください。';
+            const notice = document.getElementById('session-notice');
+            notice.hidden = false;
+            notice.classList.add('session-error');
+            document.getElementById('session-message').textContent = source.dataset.gameSrc.split('?')[0] + ' を読み込めませんでした。通信を確認して再試行してください。';
+            document.getElementById('session-actions').hidden = false;
             break;
         }
     }

@@ -715,6 +715,8 @@ function upgradeComparison(key, includeRun = true) {
 let cloudReady = false, cloudRevision = 0, cloudDirty = false;
 let cloudTimer = null, cloudWriting = null, cloudConflict = false;
 let cloudRef = null;
+let sessionGeneration = 0;
+let observedUserId = null;
 let developerTest = null;
 function cloudStatus(message) {
     const el = document.getElementById('cloud-status');
@@ -781,7 +783,7 @@ function diagnosticError(error, stage, data) {
     const fields = data ? saveDiagnosticFields(data) : [];
     const result = new Error(error.message);
     result.code = error.code;
-    result.diagnostic = 'Ver.2.2.0 / ' + stage + '\nプロジェクト: ' + (typeof firebaseConfig !== 'undefined' ? firebaseConfig.projectId : '不明') + '\nエラー: ' + (error.code || 'unknown') + '\n' + error.message + (data ? '\n保存形式: ' + (fields.length ? fields.slice(0,12).join(', ') : '基本項目の不一致なし（サーバー側判定の確認が必要）') : '');
+    result.diagnostic = 'Ver.2.2.1 / ' + stage + '\nプロジェクト: ' + (typeof firebaseConfig !== 'undefined' ? firebaseConfig.projectId : '不明') + '\nエラー: ' + (error.code || 'unknown') + '\n' + error.message + (data ? '\n保存形式: ' + (fields.length ? fields.slice(0,12).join(', ') : '基本項目の不一致なし（サーバー側判定の確認が必要）') : '');
     result.message = result.diagnostic;
     return result;
 }
@@ -793,35 +795,38 @@ function cloudDocument(data, revision) {
     return { data:{...data,expedition:packExpedition(data.expedition),roster:packRoster(repairRoster(data.roster)),forge:packForge(repairForge(data.forge)),training:packTraining(repairTraining(data.training,repairRoster(data.roster).owned))}, revision, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
 }
 async function loadCloudData(user) {
+    const generation = sessionGeneration;
+    const saveKey = getSaveKey();
     cloudReady = false;
     cloudConflict = false;
     cloudDirty = false;
     clearTimeout(cloudTimer); cloudTimer = null;
-    cloudRef = db.collection(isDeveloper ? 'developerSaves' : 'gameSaves').doc(user.uid);
+    const ref = db.collection(isDeveloper ? 'developerSaves' : 'gameSaves').doc(user.uid);
+    cloudRef = ref;
     cloudStatus('クラウド読み込み中…');
     let pending = null;
     try { pending = JSON.parse(localStorage.getItem(pendingSaveKey())); } catch (_) {}
     const local = JSON.parse(JSON.stringify(gameData));
-    let diagnosticStage = cloudRef.parent.id + " 読み込み";
+    let diagnosticStage = ref.parent.id + " 読み込み";
     const result = await db.runTransaction(async transaction => {
-        const snapshot = await transaction.get(cloudRef);
+        const snapshot = await transaction.get(ref);
         if (!snapshot.exists) {
-            diagnosticStage = cloudRef.parent.id + " 初回保存";
-            transaction.set(cloudRef, cloudDocument(local, 1));
-            return { data: local, revision: 1 };
+            diagnosticStage = ref.parent.id + " 初回保存";
+            transaction.set(ref, cloudDocument(local, 1));
+            return { data: local, revision: 1, usedLocal: true };
         }
         const remote = snapshot.data();
         if (pending && pending.revision === remote.revision) {
-            diagnosticStage = cloudRef.parent.id + " 未同期データ保存";
-            transaction.set(cloudRef, cloudDocument(local, remote.revision + 1));
-            return { data: local, revision: remote.revision + 1 };
+            diagnosticStage = ref.parent.id + " 未同期データ保存";
+            transaction.set(ref, cloudDocument(local, remote.revision + 1));
+            return { data: local, revision: remote.revision + 1, usedLocal: true };
         }
-        return remote;
+        return { data: remote.data, revision: remote.revision, usedLocal: false };
     }).catch(error => { throw diagnosticError(error, diagnosticStage, local); });
-    if (pending && pending.revision !== result.revision - 1) {
-        localStorage.setItem(getSaveKey() + '_conflictBackup', JSON.stringify(local));
+    if (generation !== sessionGeneration || auth.currentUser?.uid !== user.uid) return;
+    if (pending && !result.usedLocal) {
+        localStorage.setItem(saveKey + '_conflictBackup', JSON.stringify(local));
     }
-    if (!auth.currentUser || auth.currentUser.uid !== user.uid) return;
     gameData = repairGameData(result.data);
     cloudRevision = result.revision;
     gameData.name = currentUsername;
@@ -846,11 +851,17 @@ function scheduleCloudSave() {
 async function flushCloudSave() {
     if (!cloudReady) return;
     if (cloudConflict) throw new Error('別の端末でデータが更新されました。ホームの「同期」で最新データを読み込んでください。');
-    if (cloudWriting) { await cloudWriting; return flushCloudSave(); }
+    if (cloudWriting) {
+        const sameSession = sessionGeneration;
+        await cloudWriting;
+        if (sameSession === sessionGeneration) return flushCloudSave();
+        return;
+    }
     if (!cloudDirty) return;
     clearTimeout(cloudTimer); cloudTimer = null;
     const data = JSON.parse(JSON.stringify(expeditionSaveData()));
     const revision = cloudRevision;
+    const generation = sessionGeneration;
     const ref = cloudRef;
     cloudDirty = false;
     cloudStatus('クラウド保存中…');
@@ -866,19 +877,22 @@ async function flushCloudSave() {
     }).catch(error => { throw diagnosticError(error, diagnosticStage, data); });
     try {
         await cloudWriting;
+        if (generation !== sessionGeneration) return;
         cloudRevision = revision + 1;
         if (cloudDirty) localStorage.setItem(pendingSaveKey(), JSON.stringify({ revision: cloudRevision }));
         else localStorage.removeItem(pendingSaveKey());
         cloudStatus(cloudDirty ? '追加の変更を保存待ち' : 'クラウド同期済み');
     } catch (error) {
+        if (generation !== sessionGeneration) return;
         cloudDirty = true;
         cloudConflict = error.code === 'save-conflict';
         cloudStatus(cloudConflict ? '別の端末で更新あり。「同期」で読み直してください。' : 'クラウド保存失敗・端末には保存済み。「同期」で再試行');
         throw error;
-    } finally { cloudWriting = null; }
+    } finally { if (generation === sessionGeneration) cloudWriting = null; }
 }
 async function syncCloudManually() {
     if (!cloudReady || !auth?.currentUser || startingRun) return;
+    const generation = sessionGeneration;
     homeScreen.inert = true;
     startingRun = true;
     try {
@@ -888,10 +902,19 @@ async function syncCloudManually() {
             localStorage.removeItem(pendingSaveKey());
             cloudDirty = false;
         } else await flushCloudSave();
+        if (generation !== sessionGeneration || !auth.currentUser) return;
         await loadCloudData(auth.currentUser);
-        showHomeScreen();
-    } catch (error) { alert('同期できませんでした。通信とFirestoreルールを確認してください。\n' + error.message); }
-    finally { homeScreen.inert = false; startingRun = false; }
+        if (generation === sessionGeneration) showHomeScreen();
+    } catch (error) {
+        if (generation !== sessionGeneration) return;
+        if (!cloudReady) {
+            homeScreen.setAttribute('aria-busy', 'true');
+            showRestoreError(error, true);
+        } else alert('同期できませんでした。通信とFirestoreルールを確認してください。\n' + error.message);
+    } finally {
+        if (generation === sessionGeneration) homeScreen.inert = !cloudReady;
+        startingRun = false;
+    }
 }
 window.addEventListener('online', () => { flushCloudSave().catch(() => {}); });
 window.addEventListener('beforeunload', e => {
@@ -1028,6 +1051,9 @@ function updateReleaseHistoryAccess(allowed) {
 }
 
 function showAuthScreen() {
+    document.documentElement.removeAttribute('data-resume-home');
+    document.getElementById('session-notice').hidden = true;
+    homeScreen.inert = true;
     saleSelection.clear();saleSelectionMode=false;
     updateReleaseHistoryAccess(false);
     window.GameAudio?.scene("menu");
@@ -1352,42 +1378,106 @@ if (btnBackRanking) btnBackRanking.addEventListener('click', () => {
     else showAuthScreen();
 });
 
-if (isFirebaseConfigured && auth && db) {
-    auth.onAuthStateChanged(async user => {
-        cloudReady = false;
-        clearTimeout(cloudTimer); cloudTimer = null;
-        isDeveloper = false;
-        updateReleaseHistoryAccess(false);
-        if (!user) {
-            currentUsername = '';
-            showAuthScreen();
-            return;
+function setHomeHint(signedIn) {
+    try {
+        if (signedIn) localStorage.setItem('jorinbo-resume-home', '1');
+        else localStorage.removeItem('jorinbo-resume-home');
+    } catch (_) {}
+}
+
+function showRestoreError(error, canSwitchAccount) {
+    const notice = document.getElementById('session-notice');
+    notice.hidden = false;
+    notice.classList.add('session-error');
+    document.getElementById('session-message').textContent = getAuthErrorMessage(error);
+    document.getElementById('session-actions').hidden = false;
+    document.getElementById('session-switch').hidden = !canSwitchAccount;
+}
+document.getElementById('session-switch').addEventListener('click', async () => {
+    try { await auth.signOut(); }
+    catch (error) { showRestoreError(error, true); }
+});
+
+async function restorePlayerSession(user) {
+    const generation = ++sessionGeneration;
+    const uid = user?.uid || null;
+    const changedAccount = observedUserId !== null && observedUserId !== uid;
+    observedUserId = uid;
+    clearTimeout(cloudTimer); cloudTimer = null;
+    cloudReady = false; cloudWriting = null; cloudDirty = false; cloudConflict = false;
+    isDeveloper = false;
+    currentUsername = '';
+    updateReleaseHistoryAccess(false);
+    // Another tab may sign out or switch accounts while combat or a private dialog is open.
+    if (changedAccount && !user && btnConfirmDeleteAccount.disabled) {
+        // Let deleteCurrentAccount finish its local cleanup and navigation.
+        setHomeHint(false);
+        return;
+    }
+    if (changedAccount && (homeScreen.classList.contains('hidden') || document.querySelector('dialog[open], .account-modal:not(.hidden)'))) {
+        setHomeHint(!!user);
+        location.reload();
+        return;
+    }
+    if (!user) {
+        setHomeHint(false);
+        showAuthScreen();
+        return;
+    }
+
+    // The home layout is visible while the save loads. Personal values are shown
+    // only after checking the UID and role, and editing waits for cloud reconciliation.
+    const notice = document.getElementById('session-notice');
+    homeScreen.inert = true;
+    homeScreen.setAttribute('aria-busy', 'true');
+    homeScreen.setAttribute('data-awaiting-profile', '');
+    authScreen.classList.add('hidden');
+    rankingScreen.classList.add('hidden');
+    homeScreen.classList.remove('hidden');
+    document.documentElement.removeAttribute('data-resume-home');
+    notice.classList.remove('session-error');
+    document.getElementById('session-actions').hidden = true;
+    document.getElementById('session-message').textContent = 'セーブデータを読み込み中…';
+    notice.hidden = false;
+    const stillCurrent = () => generation === sessionGeneration && auth.currentUser?.uid === uid;
+    try {
+        const playerRef = db.collection('players').doc(uid);
+        let snapshot = await diagnosticTask('players 読み込み', () => playerRef.get());
+        if (!stillCurrent()) return;
+        if (!snapshot.exists && pendingRegistrationName) {
+            await diagnosticTask('players 新規登録', () => createPlayerDocument(user, pendingRegistrationName));
+            if (!stillCurrent()) return;
+            snapshot = await playerRef.get();
+            if (!stillCurrent()) return;
         }
-
-        try {
-            const playerRef = db.collection('players').doc(user.uid);
-            let snapshot = await diagnosticTask("players 読み込み", () => playerRef.get());
-            if (!snapshot.exists && pendingRegistrationName) {
-                await diagnosticTask("players 新規登録", () => createPlayerDocument(user, pendingRegistrationName));
-                snapshot = await playerRef.get();
-            }
-            if (!snapshot.exists) {
-                throw new Error('ランキング用のプレイヤーデータが見つかりません。新規登録から作り直してください。');
-            }
-
-            isDeveloper = snapshot.data().isDeveloper === true;
-            currentUsername = snapshot.data().username;
-            pendingRegistrationName = '';
-            if(currentUserName) currentUserName.textContent = currentUsername + (isDeveloper ? '（開発者・ランキング対象外）' : '');
-            loadData();
-            await loadCloudData(user);
+        if (!snapshot.exists) throw new Error('プレイヤーデータが見つかりません。アカウントを確認してください。');
+        isDeveloper = snapshot.data().isDeveloper === true;
+        currentUsername = snapshot.data().username;
+        pendingRegistrationName = '';
+        if (currentUserName) currentUserName.textContent = currentUsername + (isDeveloper ? '（開発者・ランキング対象外）' : '');
+        const hasAccountSave = localStorage.getItem(getSaveKey()) !== null;
+        loadData();
+        if (hasAccountSave) {
             showHomeScreen();
-            setStatus(authStatus, '');
-        } catch (error) {
-            setStatus(authStatus, getAuthErrorMessage(error), 'error');
-            await auth.signOut();
+            homeScreen.removeAttribute('data-awaiting-profile');
         }
-    });
+        await loadCloudData(user);
+        if (!stillCurrent()) return;
+        showHomeScreen();
+        homeScreen.removeAttribute('data-awaiting-profile');
+        homeScreen.removeAttribute('aria-busy');
+        homeScreen.inert = false;
+        notice.hidden = true;
+        setHomeHint(true);
+        setStatus(authStatus, '');
+    } catch (error) {
+        if (stillCurrent()) showRestoreError(error, true);
+    }
+}
+if (isFirebaseConfigured && auth && db) {
+    auth.onAuthStateChanged(restorePlayerSession, error => showRestoreError(error, false));
+} else if (document.documentElement.hasAttribute('data-resume-home')) {
+    showRestoreError(new Error('ログイン状態を確認できません。通信とFirebaseの接続設定を確認して再試行してください。'), false);
 } else {
     showAuthScreen();
     setAuthButtonsDisabled(true);
@@ -1659,19 +1749,22 @@ btnRetry.addEventListener('click', async () => {
     startWaveSequence();
 });
 
-btnReturnHome.addEventListener('click', async () => {
-    try { await flushCloudSave(); location.reload(); }
-    catch (_) { gameOverScreen.classList.add('hidden'); gameScreen.classList.add('hidden'); showHomeScreen(); }
-});
-function returnFromClear() {
+function returnToHomeAfterBattle() {
     clearTimeout(clearReturnTimer);
     clearReturnTimer = null;
-    gameClearScreen.classList.add('hidden');
+    gameOverScreen?.classList.add('hidden');
+    gameClearScreen?.classList.add('hidden');
     gameScreen.classList.add('hidden');
+    waveModal.classList.add('hidden');
     waveShopScreen.classList.add('hidden');
+    if (!auth?.currentUser) { showAuthScreen(); return; }
     showHomeScreen();
+    // The result was already written locally by finalizeRun. The same save queue
+    // can finish here even on slow connections, without delaying the home screen.
+    flushCloudSave().catch(() => {});
 }
-btnClearHome.addEventListener('click', returnFromClear);
+btnReturnHome.addEventListener('click', returnToHomeAfterBattle);
+btnClearHome.addEventListener('click', returnToHomeAfterBattle);
 
 btnNextWave.addEventListener('click', () => {
     if (rewardPending || lastRewardWave !== currentWave || waveShopScreen.classList.contains('hidden')) return;
@@ -3144,10 +3237,10 @@ function gameClear() {
         gameClearScreen.classList.remove('hidden');
         if(clearCoins) clearCoins.textContent = sessionCoins;
         clearTimeout(clearReturnTimer);
-        clearReturnTimer = setTimeout(returnFromClear, 4000);
+        clearReturnTimer = setTimeout(returnToHomeAfterBattle, 4000);
     } else {
         alert("GAME CLEAR!! CONGRATULATIONS!!");
-        location.reload();
+        returnToHomeAfterBattle();
     }
 }
 
@@ -3172,7 +3265,7 @@ function gameOver(reason) {
         if(resultCoins) resultCoins.textContent = sessionCoins;
     } else {
         alert(`GAME OVER\nREASON: ${reason}`);
-        location.reload();
+        returnToHomeAfterBattle();
     }
 }
 

@@ -1166,6 +1166,75 @@ body.lite-mode .equipment-icon-tile {box-shadow:none;}
 .skill-card-heading {display:flex;align-items:center;gap:12px;width:100%;text-align:left;min-width:0;}
 .skill-card-art {width:96px;height:96px;flex-shrink:0;object-fit:cover;border-radius:15px;border:1px solid #6887b5;box-shadow:0 4px 14px #0006;}
 .skill-card-copy {min-width:0;}
+
+/* The same six upgrade illustrations identify purchases and free WAVE rewards. */
+.upgrade-shop-summary {
+    display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between;
+    gap:4px 16px; margin:0 0 14px; text-align:left;
+}
+.upgrade-shop-summary .coin-display-mini { margin:0; }
+.upgrade-shop-summary p { margin:0; color:#c5d3e5; font:13px/1.55 system-ui,sans-serif; }
+.upgrade-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.shop-item.upgrade-card {
+    --upgrade-accent:#8de9eb;
+    align-items:stretch; min-width:0; padding:0; text-align:left; overflow:hidden;
+    border:1px solid #425b77; border-radius:12px; background:#142132;
+}
+.upgrade-card[data-upgrade="damage"] { --upgrade-accent:#ffc68a; }
+.upgrade-card[data-upgrade="count"] { --upgrade-accent:#ddc2ff; }
+.upgrade-card[data-upgrade="bulletSize"] { --upgrade-accent:#b1d5ff; }
+.upgrade-card[data-upgrade="speed"] { --upgrade-accent:#94efd3; }
+.upgrade-card[data-upgrade="maxHp"] { --upgrade-accent:#ffb4c6; }
+.upgrade-card-heading {
+    position:relative; isolation:isolate; display:flex; align-items:center;
+    min-height:clamp(90px,8vw,110px); overflow:hidden; border-bottom:1px solid #38506b;
+    background:linear-gradient(120deg,#1e3248,#101c2d 62%);
+}
+.upgrade-card-heading .upgrade-illustration {
+    position:absolute; inset:0 0 0 auto; width:61%; height:100%; object-fit:cover;
+    -webkit-mask-image:linear-gradient(to right,transparent,#000 30%);
+    mask-image:linear-gradient(to right,transparent,#000 30%);
+}
+.upgrade-card-copy { position:relative; z-index:1; width:48%; padding:10px 0 10px 14px; box-sizing:border-box; }
+.upgrade-card-copy .lvl-display {
+    display:block; margin:0 0 4px; color:var(--upgrade-accent);
+    font:700 12px/1.2 system-ui,sans-serif; font-variant-numeric:tabular-nums;
+}
+.upgrade-card-copy h3 { margin:0; color:#f4f6ff; font:750 clamp(16px,1.4vw,20px)/1.35 system-ui,sans-serif; }
+.upgrade-card-copy p { margin:4px 0 0; color:#cdd8e6; font:13px/1.45 system-ui,sans-serif; }
+.upgrade-card-body { display:flex; flex:1; flex-direction:column; gap:10px; padding:11px 12px 12px; }
+.upgrade-card p.upgrade-comparison { margin:0; color:#cde7f6; font:650 13px/1.55 system-ui,sans-serif; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.upgrade-card-actions { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:stretch; gap:8px; margin-top:auto; }
+.upgrade-card-actions button {
+    min-width:0; min-height:44px; margin:0; box-sizing:border-box; padding:6px 10px;
+    border-radius:7px; font:700 14px/1.35 system-ui,sans-serif; overflow-wrap:anywhere;
+}
+.upgrade-card-actions .buy-btn:not(:disabled) { background:#ffda65; color:#221c0d; box-shadow:inset 0 -2px 0 #bc8f30; }
+.upgrade-card-actions .item-reset-btn { width:auto; color:#ffd0ca; border-color:#9a6d76; font-size:12px; }
+.upgrade-card-actions button:focus-visible { outline:2px solid #99e7ff; outline-offset:2px; }
+.upgrade-illustration { display:block; pointer-events:none; }
+.reward-card .upgrade-illustration {
+    width:min(100%,142px); height:auto; aspect-ratio:3/2; object-fit:cover;
+    border-radius:8px; box-shadow:0 0 0 1px #596987;
+}
+#reward-cards .reward-card { gap:10px; padding:16px; }
+@media (max-width:600px) {
+    .upgrade-grid { grid-template-columns:1fr; gap:10px; }
+    .upgrade-shop-summary { flex-direction:column; }
+    .upgrade-card-heading { min-height:90px; }
+}
+@media (max-width:650px) and (orientation:portrait) {
+    #reward-cards .reward-card {
+        display:grid; grid-template-columns:minmax(65px,26%) minmax(0,1fr);
+        align-content:center; align-items:center; gap:3px 12px; padding:11px 14px; text-align:left;
+    }
+    .reward-card .upgrade-illustration { grid-row:1 / span 3; width:100%; }
+    .reward-card small { margin:0; }
+}
+@media (orientation:landscape) and (max-height:500px) {
+    #reward-cards .reward-card { padding:8px; gap:4px; }
+    .reward-card .upgrade-illustration { width:66px; }
+}
 #skill-items-container h3 {font-size:15px;line-height:1.5;overflow-wrap:anywhere;}
 #skill-items-container p {font-size:12px;line-height:1.6;color:#cedbf2;}
 @media(max-width:600px){

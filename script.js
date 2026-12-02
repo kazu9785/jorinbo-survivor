@@ -222,6 +222,27 @@ const RUN_REWARDS = [
     { id: 'bulletSize', name: '大型弾', detail: '通常弾のサイズ ＋20％' }
 ];
 
+const UPGRADE_ARTWORK = {
+    fireRate: 'upgrade-fire-rate.webp',
+    damage: 'upgrade-damage.webp',
+    count: 'upgrade-multishot.webp',
+    bulletSize: 'upgrade-projectile-size.webp',
+    speed: 'upgrade-speed.webp',
+    maxHp: 'upgrade-max-hp.webp'
+};
+
+function createUpgradeIllustration(key) {
+    const image = document.createElement('img');
+    image.className = 'upgrade-illustration';
+    image.alt = '';
+    image.width = 480;
+    image.height = 320;
+    image.decoding = 'async';
+    image.draggable = false;
+    image.src = gameAssetUrl(UPGRADE_ARTWORK[key] + '?v=2.2.2');
+    return image;
+}
+
 function resetRunUpgrades() {
     stageRoute={kind:'normal',until:0};routeChoosing=false;
     runUpgrades = Object.fromEntries(RUN_REWARDS.map(reward => [reward.id, 0]));
@@ -261,6 +282,7 @@ function openWaveReward() {
         detail.textContent = reward.detail;
         const level = document.createElement('small');
         level.textContent = '獲得済み ' + (runUpgrades[reward.id] || 0) + '回';
+        button.appendChild(createUpgradeIllustration(reward.id));
         button.appendChild(name);
         button.appendChild(detail);
         button.appendChild(level);
@@ -783,7 +805,7 @@ function diagnosticError(error, stage, data) {
     const fields = data ? saveDiagnosticFields(data) : [];
     const result = new Error(error.message);
     result.code = error.code;
-    result.diagnostic = 'Ver.2.2.1 / ' + stage + '\nプロジェクト: ' + (typeof firebaseConfig !== 'undefined' ? firebaseConfig.projectId : '不明') + '\nエラー: ' + (error.code || 'unknown') + '\n' + error.message + (data ? '\n保存形式: ' + (fields.length ? fields.slice(0,12).join(', ') : '基本項目の不一致なし（サーバー側判定の確認が必要）') : '');
+    result.diagnostic = 'Ver.2.2.2 / ' + stage + '\nプロジェクト: ' + (typeof firebaseConfig !== 'undefined' ? firebaseConfig.projectId : '不明') + '\nエラー: ' + (error.code || 'unknown') + '\n' + error.message + (data ? '\n保存形式: ' + (fields.length ? fields.slice(0,12).join(', ') : '基本項目の不一致なし（サーバー側判定の確認が必要）') : '');
     result.message = result.diagnostic;
     return result;
 }
@@ -1922,12 +1944,24 @@ function createShopItem(container, name, desc, key, shopType) {
     const cost = Math.floor(1 + (level * level * 2));
 
     const itemDiv = document.createElement('div');
-    itemDiv.classList.add('shop-item');
+    itemDiv.classList.add('shop-item', 'upgrade-card');
+    itemDiv.dataset.upgrade = key;
     itemDiv.innerHTML = `
-        <h3>${name}</h3><p>${desc}</p><p class="upgrade-comparison">${upgradeComparison(key, shopType === 'wave')}</p><small>${shopType === 'wave' ? '選択キャラ・今回の3択強化を反映' : '選択キャラを反映（次の挑戦の能力）'}</small><div class="lvl-display">Lv.${level}</div>
-        <button class="buy-btn" id="buy-${key}-${shopType}">強化 (${cost}G)</button>
-        <button class="item-reset-btn" id="reset-${key}-${shopType}">Lvリセット</button>
+        <div class="upgrade-card-heading">
+            <div class="upgrade-card-copy">
+                <span class="lvl-display">Lv.${level}</span>
+                <h3>${name}</h3><p>${desc}</p>
+            </div>
+        </div>
+        <div class="upgrade-card-body">
+            <p class="upgrade-comparison">${upgradeComparison(key, shopType === 'wave')}</p>
+            <div class="upgrade-card-actions">
+                <button class="buy-btn" id="buy-${key}-${shopType}">強化 (${cost}G)</button>
+                <button class="item-reset-btn" id="reset-${key}-${shopType}">Lvリセット</button>
+            </div>
+        </div>
     `;
+    itemDiv.querySelector('.upgrade-card-heading').appendChild(createUpgradeIllustration(key));
     container.appendChild(itemDiv);
 
     const buyBtn = itemDiv.querySelector(`#buy-${key}-${shopType}`);

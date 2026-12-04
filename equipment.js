@@ -275,13 +275,26 @@ function renderEquipmentProbabilities(){
  appendEqText(area,'装備の同グレード内では4系統×4部位を均等に抽選。シリーズも各候補から均等に選ばれます。');
  appendEqText(area,'合計効果の上限：被ダメージ軽減75％、回避50％、会心80％、装備によるスキル待ち時間短縮80％。移動・連射は従来のゲーム上限も適用。会心は通常弾のみ。');
 }
+function openEquipmentMenu(dialogId) {
+    if (!canEditTraining()) return;
+    if (dialogId === 'equipment-dialog') {
+        resetArmory();
+        equipmentViewedCharacter = heroEquipmentCharacter();
+        document.getElementById('equipment-character').value = equipmentViewedCharacter;
+    }
+    equipmentMessage('');
+    document.getElementById('equipment-results').replaceChildren();
+    renderEquipment();
+    showHomePanel(document.getElementById(dialogId));
+}
+
 function initEquipmentUI(){
  const select=document.getElementById('equipment-character'),filter=document.getElementById('equipment-filter-character');
  EQ_CHARS.forEach(id=>{for(const target of [select,filter]){const o=document.createElement('option');o.value=id;o.textContent=CHARACTERS[id].name;target.appendChild(o);}});
  select.addEventListener('change',()=>{equipmentViewedCharacter=select.value;equipmentPage=0;renderEquipment();});
  ['equipment-filter-character','equipment-filter-slot','equipment-filter-grade','equipment-filter-affix','equipment-sort'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{equipmentPage=0;renderEquipment();}));
- document.getElementById('btn-equipment').addEventListener('click',()=>{if(!canEditTraining())return;resetArmory();equipmentViewedCharacter=heroEquipmentCharacter();select.value=equipmentViewedCharacter;equipmentPage=0;equipmentMessage('');document.getElementById('equipment-results').replaceChildren();renderEquipment();document.getElementById('equipment-dialog').showModal();});
- document.getElementById('btn-summon').addEventListener('click',()=>{if(!canEditTraining())return;equipmentMessage('');document.getElementById('equipment-results').replaceChildren();renderEquipment();document.getElementById('summon-menu-dialog').showModal();});
+ document.getElementById('btn-equipment').addEventListener('click',()=>openEquipmentMenu('equipment-dialog'));
+ document.getElementById('btn-summon').addEventListener('click',()=>openEquipmentMenu('summon-menu-dialog'));
  document.getElementById('equipment-roll').addEventListener('click',()=>summonEquipment(1));document.getElementById('equipment-roll10').addEventListener('click',()=>summonEquipment(10));
  document.getElementById('equipment-prev').addEventListener('click',()=>{equipmentPage=Math.max(0,equipmentPage-1);renderEquipment();});
  document.getElementById('equipment-next').addEventListener('click',()=>{equipmentPage++;renderEquipment();});

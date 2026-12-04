@@ -151,7 +151,8 @@ function updateCharacterDisplay() {
     const character = getSelectedCharacter();
     player.style.backgroundImage = 'none';
     heroSetPose(0);
-    document.getElementById('selected-character-name').textContent = character.name + '（' + character.role + '）';
+    document.getElementById('home-hero-name').textContent = character.name;
+    document.getElementById('home-hero-role').textContent = character.role;
     heroPortrait(character, document.getElementById('selected-character-image'));
 }
 function selectCharacter(id) {
@@ -805,7 +806,7 @@ function diagnosticError(error, stage, data) {
     const fields = data ? saveDiagnosticFields(data) : [];
     const result = new Error(error.message);
     result.code = error.code;
-    result.diagnostic = 'Ver.2.2.2 / ' + stage + '\nプロジェクト: ' + (typeof firebaseConfig !== 'undefined' ? firebaseConfig.projectId : '不明') + '\nエラー: ' + (error.code || 'unknown') + '\n' + error.message + (data ? '\n保存形式: ' + (fields.length ? fields.slice(0,12).join(', ') : '基本項目の不一致なし（サーバー側判定の確認が必要）') : '');
+    result.diagnostic = 'Ver.2.2.3 / ' + stage + '\nプロジェクト: ' + (typeof firebaseConfig !== 'undefined' ? firebaseConfig.projectId : '不明') + '\nエラー: ' + (error.code || 'unknown') + '\n' + error.message + (data ? '\n保存形式: ' + (fields.length ? fields.slice(0,12).join(', ') : '基本項目の不一致なし（サーバー側判定の確認が必要）') : '');
     result.message = result.diagnostic;
     return result;
 }
@@ -1441,6 +1442,7 @@ async function restorePlayerSession(user) {
         location.reload();
         return;
     }
+    if (changedAccount || !user) homeScreen.dispatchEvent(new Event('home-account-changed'));
     if (!user) {
         setHomeHint(false);
         showAuthScreen();
@@ -1905,21 +1907,31 @@ function renderSkillItems() {
     });
 }
 
+// The phone embeds the same controls that desktop opens as separate screens.
+function showHomePanel(panel) {
+    const embedded = !!panel.closest('#mobile-home-pages');
+    if (panel.tagName === 'DIALOG') {
+        if (panel.open) return;
+        if (embedded) panel.show();
+        else panel.showModal();
+    } else {
+        if (!embedded) homeScreen.classList.add('hidden');
+        panel.classList.remove('hidden');
+    }
+}
+
 function openWeaponShop() {
-    homeScreen.classList.add('hidden');
-    weaponShopScreen.classList.remove('hidden');
+    showHomePanel(weaponShopScreen);
     renderWeaponItems(weaponShopItemsContainer);
 }
 
 function openPlayerShop() {
-    homeScreen.classList.add('hidden');
-    playerShopScreen.classList.remove('hidden');
+    showHomePanel(playerShopScreen);
     renderPlayerItems(playerShopItemsContainer);
 }
 
 function openSkillShop() {
-    homeScreen.classList.add('hidden');
-    skillShopScreen.classList.remove('hidden');
+    showHomePanel(skillShopScreen);
     renderSkillItems();
 }
 

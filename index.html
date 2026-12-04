@@ -13,15 +13,16 @@ try {
     }
 } catch (_) {}
 </script>
-<meta content="2.2.2" name="app-version"/>
-<link href="manifest.webmanifest?v=2.2.2" rel="manifest"/>
+<meta content="2.2.3" name="app-version"/>
+<link href="manifest.webmanifest?v=2.2.3" rel="manifest"/>
 <meta content="#101827" name="theme-color"/>
 <meta content="yes" name="mobile-web-app-capable"/>
 <meta content="yes" name="apple-mobile-web-app-capable"/>
 <meta content="常林暴" name="apple-mobile-web-app-title"/>
-<link href="apple-touch-icon.png?v=2.2.2" rel="apple-touch-icon"/>
-<link href="icon-192.png?v=2.2.2" rel="icon" type="image/png"/>
-<link href="style.css?v=2.2.2" rel="stylesheet"/><link href="expedition.css?v=2.2.2" rel="stylesheet"/>
+<link href="apple-touch-icon.png?v=2.2.3" rel="apple-touch-icon"/>
+<link href="icon-192.png?v=2.2.3" rel="icon" type="image/png"/>
+<link href="style.css?v=2.2.3" rel="stylesheet"/><link href="expedition.css?v=2.2.3" rel="stylesheet"/>
+<link href="mobile-home.css?v=2.2.3" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&amp;family=Roboto:wght@700&amp;display=swap" rel="stylesheet"/>
 <script>
 // An update token is shared by HTML, CSS and local JavaScript, including unchanged filenames.
@@ -62,7 +63,7 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <p class="update-inline-status" data-update-status="" role="status"></p>
 <button data-info-dialog="overview-guide" type="button">ゲーム概要</button>
 <button data-info-dialog="play-guide" type="button">遊び方・用語ガイド</button>
-<button data-info-dialog="release-guide" hidden="" type="button"><span class="app-version">Ver.2.2.2</span> · 更新履歴</button>
+<button data-info-dialog="release-guide" hidden="" type="button"><span class="app-version">Ver.2.2.3</span> · 更新履歴</button>
 </div>
 <p aria-live="polite" class="status-message" id="auth-status"></p>
 <button class="install-game-button" type="button">ホーム画面に追加</button>
@@ -78,10 +79,52 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <div class="coin-display">所持金: <span id="total-coins">0</span> G</div>
 </div>
 </header>
+<nav id="mobile-home-nav" aria-label="ホームのナビゲーション" hidden>
+<div class="mobile-tab-strip" role="tablist" aria-label="ホームのページ">
+<button type="button" role="tab" id="tab-summon" aria-controls="mobile-page-summon" aria-selected="false" tabindex="-1" data-tab="summon"><span class="dock-icon" aria-hidden="true"></span>ガチャ</button>
+<button type="button" role="tab" id="tab-gear" aria-controls="mobile-page-gear" aria-selected="false" tabindex="-1" data-tab="gear"><span class="dock-icon" aria-hidden="true"></span>装備</button>
+<button type="button" role="tab" id="tab-battle" aria-controls="mobile-page-battle" aria-selected="true" tabindex="0" data-tab="battle"><span class="dock-icon" aria-hidden="true"></span>バトル</button>
+<button type="button" role="tab" id="tab-growth" aria-controls="mobile-page-growth" aria-selected="false" tabindex="-1" data-tab="growth"><span class="dock-icon" aria-hidden="true"></span>強化</button>
+<button type="button" role="tab" id="tab-menu" aria-controls="mobile-page-menu" aria-selected="false" tabindex="-1" data-tab="menu"><span class="dock-icon" aria-hidden="true"></span>メニュー</button>
+</div></nav>
+<div id="mobile-home-pages" hidden>
+<p id="mobile-home-status" role="status"></p>
+<section id="mobile-page-battle" role="tabpanel" aria-labelledby="tab-battle" tabindex="0">
+<h2 class="mobile-page-title">バトル</h2>
+<div class="mobile-party-card">
+<div id="mobile-party-hero"><p class="mobile-party-label">出撃メンバー</p></div>
+<div id="mobile-party-actions"></div>
+</div>
+<h3 class="mobile-group-title">挑戦するモード</h3>
+<div id="mobile-battle-modes"></div>
+</section>
+<section id="mobile-page-summon" role="tabpanel" aria-labelledby="tab-summon" tabindex="0" hidden>
+<h2 class="mobile-page-title">ガチャ</h2>
+<div class="mobile-summon-banner"><h3>星契召喚</h3><p>召喚結晶 <strong class="crystal-balance">0</strong> 個</p></div>
+<div id="mobile-summon-content"></div>
+</section>
+<section id="mobile-page-gear" role="tabpanel" aria-labelledby="tab-gear" tabindex="0" hidden>
+<h2 class="mobile-page-title">装備</h2><div id="mobile-gear-content"></div>
+</section>
+<section id="mobile-page-growth" role="tabpanel" aria-labelledby="tab-growth" tabindex="0" hidden>
+<h2 class="mobile-page-title">強化</h2>
+<div id="mobile-growth-kinds" role="group" aria-label="強化する項目">
+<button type="button" data-growth="weapon" aria-controls="weapon-shop-screen" aria-pressed="true">武器</button>
+<button type="button" data-growth="ability" aria-controls="player-shop-screen" aria-pressed="false">能力</button>
+<button type="button" data-growth="skill" aria-controls="skill-shop-screen" aria-pressed="false">スキル</button>
+<button type="button" data-growth="training" aria-controls="training-dialog" aria-pressed="false">キャラ育成</button>
+</div>
+<div id="mobile-growth-goal"></div><div id="mobile-growth-content"></div>
+</section>
+<section id="mobile-page-menu" role="tabpanel" aria-labelledby="tab-menu" tabindex="0" hidden>
+<h2 class="mobile-page-title">メニュー</h2>
+<div id="mobile-records"></div><div id="mobile-audio-slot"></div><div id="mobile-settings"></div>
+</section>
+</div>
 <div class="home-main">
 <section aria-label="選択中のキャラクター" class="home-character-panel">
 <p class="home-section-label">選択中のキャラクター</p>
-<div class="selected-character"><span class="hero-portrait" id="selected-character-image" aria-hidden="true" style="--hero-sheet:url('hero_rookie.png?v=1.9.5')"></span><span id="selected-character-name">見習い（基礎型）</span></div>
+<div class="selected-character"><span class="hero-portrait" id="selected-character-image" aria-hidden="true" style="--hero-sheet:url('hero_rookie.png?v=1.9.5')"></span><span id="selected-character-name"><span id="home-hero-name">見習い</span><span class="home-hero-role">（<span id="home-hero-role">基礎型</span>）</span></span></div>
 <span id="equipped-title" hidden></span><button type="button" class="menu-btn exp-partner-btn" id="btn-partner">援護を編成<small id="partner-caption">未編成</small></button><p class="pop-note" id="home-next-goal"></p><button class="menu-btn" id="btn-equipment">装備ボックス</button><button class="menu-btn" id="btn-summon">星契召喚（結晶 <span class="crystal-balance">0</span>）</button><button class="menu-btn" id="btn-training">キャラクター育成</button><button class="menu-btn shop-btn" id="btn-character">キャラクター選択</button>
 </section>
 <section aria-label="モード選択とメニュー" class="home-play-panel">
@@ -106,7 +149,7 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <p class="update-inline-status" data-update-status="" role="status"></p>
 <button data-info-dialog="overview-guide" type="button">ゲーム概要</button>
 <button data-info-dialog="play-guide" type="button">遊び方・用語ガイド</button>
-<button data-info-dialog="release-guide" hidden="" type="button"><span class="app-version">Ver.2.2.2</span> · 更新履歴</button>
+<button data-info-dialog="release-guide" hidden="" type="button"><span class="app-version">Ver.2.2.3</span> · 更新履歴</button>
 </div>
 <details class="home-settings"><summary>⚙ 設定・アカウント</summary><div class="settings-grid"><details class="control-settings"><summary>スマホ操作設定</summary>
 <label>スキルボタンの位置 <select id="control-side"><option value="right">右</option><option value="left">左</option></select></label>
@@ -342,31 +385,31 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore-compat.js"></script>
-<script data-game-src="firebase-config.js?v=2.2.2" type="application/json"></script>
-<script data-game-src="audio.js?v=2.2.2" type="application/json"></script>
-<script data-game-src="oath.js?v=2.2.2" type="application/json"></script>
-<script data-game-src="presentation.js?v=2.2.2" type="application/json"></script>
-<script data-game-src="stages.js?v=2.2.2" type="application/json"></script>
-<script data-game-src="equipment.js?v=2.2.2" type="application/json"></script>
-<script data-game-src="mastery.js?v=2.2.2" type="application/json"></script>
-<script data-game-src="training.js?v=2.2.2" type="application/json"></script>
-<script data-game-src="adventure.js?v=2.2.2" type="application/json"></script>
-<script data-game-src="forge.js?v=2.2.2" type="application/json"></script>
-<script data-game-src="collision.js?v=2.2.2" type="application/json"></script>
-<script data-game-src="motion-art.js?v=2.2.2" type="application/json"></script>
-<script data-game-src="heroes.js?v=2.2.2" type="application/json"></script>
-<script data-game-src="skill-effects.js?v=2.2.2" type="application/json"></script>
-<script data-game-src="expedition.js?v=2.2.2" type="application/json"></script>
-<script data-game-src="terrain.js?v=2.2.2" type="application/json"></script>
-<script data-game-src="armory.js?v=2.2.2" type="application/json"></script>
-<script data-game-src="script.js?v=2.2.2" type="application/json"></script>
+<script data-game-src="firebase-config.js?v=2.2.3" type="application/json"></script>
+<script data-game-src="audio.js?v=2.2.3" type="application/json"></script>
+<script data-game-src="oath.js?v=2.2.3" type="application/json"></script>
+<script data-game-src="presentation.js?v=2.2.3" type="application/json"></script>
+<script data-game-src="stages.js?v=2.2.3" type="application/json"></script>
+<script data-game-src="equipment.js?v=2.2.3" type="application/json"></script>
+<script data-game-src="mastery.js?v=2.2.3" type="application/json"></script>
+<script data-game-src="training.js?v=2.2.3" type="application/json"></script>
+<script data-game-src="adventure.js?v=2.2.3" type="application/json"></script>
+<script data-game-src="forge.js?v=2.2.3" type="application/json"></script>
+<script data-game-src="collision.js?v=2.2.3" type="application/json"></script>
+<script data-game-src="motion-art.js?v=2.2.3" type="application/json"></script>
+<script data-game-src="heroes.js?v=2.2.3" type="application/json"></script>
+<script data-game-src="skill-effects.js?v=2.2.3" type="application/json"></script>
+<script data-game-src="expedition.js?v=2.2.3" type="application/json"></script>
+<script data-game-src="terrain.js?v=2.2.3" type="application/json"></script>
+<script data-game-src="armory.js?v=2.2.3" type="application/json"></script>
+<script data-game-src="script.js?v=2.2.3" type="application/json"></script>
 <dialog aria-labelledby="install-guide-title" class="persistent-panel" id="install-guide"><header class="persistent-panel-header"><h2 id="install-guide-title">ホーム画面に追加</h2><form method="dialog"><button aria-label="ホーム画面に追加を閉じる" class="persistent-close" type="submit">✕ 閉じる</button></form></header><div class="persistent-panel-content">
 
 <p id="install-guide-text"></p>
 <p>追加後はアイコンから起動できます。ログイン・ランキングにはインターネット接続が必要です。初回は再ログインを求められる場合があります。</p>
 
 </div></dialog>
-<script data-game-src="install.js?v=2.2.2" type="application/json"></script>
+<script data-game-src="install.js?v=2.2.3" type="application/json"></script>
 <dialog aria-labelledby="play-guide-title" class="game-info-dialog persistent-panel" id="play-guide"><header class="persistent-panel-header"><h2 id="play-guide-title">遊び方・用語ガイド</h2><form method="dialog"><button aria-label="遊び方・用語ガイドを閉じる" class="persistent-close" type="submit">✕ 閉じる</button></form></header><div class="persistent-panel-content">
 
 <p class="guide-lead">迫ってくる敵を避け、ボスを倒してWAVE100クリアを目指そう！</p>
@@ -378,7 +421,8 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <article class="pop-card"><span class="pop-icon">💎</span><h3>結晶で星契召喚</h3><p>1回10個・10連100個<br/>装備と仲間が登場！</p></article>
 <article class="pop-card"><span class="pop-icon">🏆</span><h3>目指せ100WAVE</h3><p>クリアでエンドレス解放<br/>101WAVEから挑戦！</p></article>
 </div><p class="pop-note">❤️ HPゼロ・時間切れに注意！　⏸ 一時停止でひと休み</p>
-<h3>📖 気になるところをタップ</h3><details id="help-expedition"><summary>⚑ 地形・援護・腕試し・ボスラッシュ</summary><p>氷は滑り、茨と流砂は足を遅くし、渦は引き寄せます。亀裂・雷・流星は輪が縮んだ場所にダメージ。月の泉は回復。どの地形も敵を誘い込めます。</p><p>控えは操作キャラ以外の加入済みの仲間から1人。腕試しは単独で75秒。斥候の遠距離判定は165以上、旗は敵が3体通過すると失敗です。初クリアで獲得した称号をホームに飾れます。</p><p>ボスラッシュは月曜0時（日本時間）に交代。5体を同じ順番で戦い、撃破数、同数なら短い時間で今週の自己ベストを更新。1戦110秒。両チャレンジは通常の挑戦回数・耐久・中断記録に影響しません。</p></details><details id="help-equipment"><summary>🛡 装備・修理・保護のルール</summary><p>☆ロックでお気に入りを保護。売却と合成素材から除外されます。詳細画面で売却対象に選択した品はまとめて売却でき、ページ外の選択も対象です。「比較・詳細」で装備の能力差を確認できます。</p><p>ゴールド修理は不足耐久1につきN1G・R2G・SR4G・SSR8G・UR16Gで全回復。ロック中も修理可能です。合成修理は従来どおり素材だけで行えます。</p><p>WAVE開始時に装備の耐久を1消費。そのWAVE中は効果が続き、耐久0の装備は次のWAVEから効果がなくなります。最大耐久はN60・R90・SR130・SSR180・UR250。破損しても装備は消えません。</p><p>合成は同じキャラ・部位・グレード・シリーズの装備が対象。残す装備の耐久＋素材の残り耐久を、最大耐久まで回復します。超過分は切り捨て。特殊スキルは残す装備のものを維持し、素材は消えます。</p><p>装備中・中断データで使用中の品は、売却や合成素材にできません。売却はゴールドへ換金（耐久が少ないと価格も下がります）。装備変更は新しい挑戦から適用。中断再開は保存時の装備を使用します。</p><p>同じ特殊スキルも重複して付き、効果は加算。全体上限は確率画面を確認してください。ボックス上限は500個で、空きが足りないと召喚できません。</p><p>保護の対象は、装備中・ロック中・保存セットに登録中・中断データで使用中の装備です。売却・分解・合成素材・特殊スキル再抽選をするには、その登録を外してください。</p><p>能力比較は装備とセット効果、装備側の上限を反映します。キャラ育成やゲーム側の速度上限は含みません。ptは％補正の差です。数値は小数部分を表示しませんが、内部では端数も計算します。「表示上の差なし」でも小さな変化がある場合があります。</p></details>
+<h3>📖 気になるところをタップ</h3><details><summary>スマホのホームと下のタブ</summary><p>中央の「バトル」でキャラと援護を選び、モードを押すと出撃できます。「ガチャ」は星契召喚、「装備」は付け替えとボックス、「強化」は武器・能力・スキル・キャラ育成です。ランキング、音量、同期、最新版への更新は「メニュー」から開けます。</p></details>
+<details id="help-expedition"><summary>⚑ 地形・援護・腕試し・ボスラッシュ</summary><p>氷は滑り、茨と流砂は足を遅くし、渦は引き寄せます。亀裂・雷・流星は輪が縮んだ場所にダメージ。月の泉は回復。どの地形も敵を誘い込めます。</p><p>控えは操作キャラ以外の加入済みの仲間から1人。腕試しは単独で75秒。斥候の遠距離判定は165以上、旗は敵が3体通過すると失敗です。初クリアで獲得した称号をホームに飾れます。</p><p>ボスラッシュは月曜0時（日本時間）に交代。5体を同じ順番で戦い、撃破数、同数なら短い時間で今週の自己ベストを更新。1戦110秒。両チャレンジは通常の挑戦回数・耐久・中断記録に影響しません。</p></details><details id="help-equipment"><summary>🛡 装備・修理・保護のルール</summary><p>☆ロックでお気に入りを保護。売却と合成素材から除外されます。詳細画面で売却対象に選択した品はまとめて売却でき、ページ外の選択も対象です。「比較・詳細」で装備の能力差を確認できます。</p><p>ゴールド修理は不足耐久1につきN1G・R2G・SR4G・SSR8G・UR16Gで全回復。ロック中も修理可能です。合成修理は従来どおり素材だけで行えます。</p><p>WAVE開始時に装備の耐久を1消費。そのWAVE中は効果が続き、耐久0の装備は次のWAVEから効果がなくなります。最大耐久はN60・R90・SR130・SSR180・UR250。破損しても装備は消えません。</p><p>合成は同じキャラ・部位・グレード・シリーズの装備が対象。残す装備の耐久＋素材の残り耐久を、最大耐久まで回復します。超過分は切り捨て。特殊スキルは残す装備のものを維持し、素材は消えます。</p><p>装備中・中断データで使用中の品は、売却や合成素材にできません。売却はゴールドへ換金（耐久が少ないと価格も下がります）。装備変更は新しい挑戦から適用。中断再開は保存時の装備を使用します。</p><p>同じ特殊スキルも重複して付き、効果は加算。全体上限は確率画面を確認してください。ボックス上限は500個で、空きが足りないと召喚できません。</p><p>保護の対象は、装備中・ロック中・保存セットに登録中・中断データで使用中の装備です。売却・分解・合成素材・特殊スキル再抽選をするには、その登録を外してください。</p><p>能力比較は装備とセット効果、装備側の上限を反映します。キャラ育成やゲーム側の速度上限は含みません。ptは％補正の差です。数値は小数部分を表示しませんが、内部では端数も計算します。「表示上の差なし」でも小さな変化がある場合があります。</p></details>
 <details><summary>🧩 装備セット・おまかせ装備</summary><p>各装備系統に3セット保存できます。同じ系統の仲間で使うと、その仲間が習得済みのルートだけ切り替わります。保存中の装備は保護されます。セットを適用するには、登録した装備がそろい、耐久が残っている必要があります。</p><p>同シリーズは2・3・4部位で効果が強くなります。グレードが違っても有効ですが、破損品は数えません。表示される数値は各段階の合計です。</p><p>おまかせ装備は特殊スキルとセット効果を含めた簡易評価です。最強の組み合わせを保証するものではありません。結晶集めは星詠セットを優先し、候補がなければ移動速度と火力を評価します。</p></details>
 <details id="help-gacha"><summary>🎲 ガチャ・特殊スキルの抽選</summary>
 <p>1回は結晶10個、10連は100個。すべて独立した抽選で、10連の確定枠や天井はありません。宝箱の昇格演出が出ても、装備の排出率は変わりません。</p>
@@ -438,7 +482,8 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 </div></dialog>
 <dialog aria-labelledby="release-guide-title" class="game-info-dialog persistent-panel" id="release-guide"><header class="persistent-panel-header"><h2 id="release-guide-title">更新履歴</h2><form method="dialog"><button aria-label="更新履歴を閉じる" class="persistent-close" type="submit">✕ 閉じる</button></form></header><div class="persistent-panel-content">
 
-<p class="guide-lead">いま開いている版：<strong class="app-version">Ver.2.2.2</strong></p>
+<p class="guide-lead">いま開いている版：<strong class="app-version">Ver.2.2.3</strong></p>
+<article><h3>Ver.2.2.3</h3><p>スマホのホームに5つのタブを追加。画面下からガチャ・装備・バトル・強化・メニューを切り替えられます。</p></article>
 <article><h3>Ver.2.2.2</h3><p>武器強化と能力強化の全6項目に専用イラストを追加。WAVEクリア時も同じ絵で強化を選べます。</p></article>
 <article><h3>Ver.2.2.1</h3><p>戦闘後はホームへ直接戻ります。音量は前回の設定を引き継ぎます。全22人の育成カードに、ルートごとのイラストを追加しました。</p></article>
 <article><h3>Ver.2.2.0</h3><p>地形の仕掛け、控えの援護、全22人の腕試し、週替わりボスラッシュ、とどめ演出を追加。装備は部位から選んで比較できます。</p></article>
@@ -538,14 +583,15 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <dialog aria-labelledby="equipment-probability-title" class="game-info-dialog equipment-dialog persistent-panel" id="equipment-probability-dialog"><header class="persistent-panel-header"><h2 id="equipment-probability-title">排出率・特殊スキルの付与確率</h2><form method="dialog"><button aria-label="排出率・特殊スキルの付与確率を閉じる" class="persistent-close">✕ 閉じる</button></form></header><div class="persistent-panel-content">
 <div class="equipment-probability-scroll" id="equipment-probability-content"></div>
 </div></dialog>
-<script data-game-src="guide.js?v=2.2.2" type="application/json"></script>
+<script data-game-src="guide.js?v=2.2.3" type="application/json"></script>
 <dialog aria-labelledby="update-game-title" class="game-info-dialog persistent-panel" id="update-game-dialog"><header class="persistent-panel-header"><h2 id="update-game-title">最新版に更新</h2><button aria-label="最新版に更新を閉じる" class="persistent-close" id="update-game-close" type="button">✕ 閉じる</button></header><div class="persistent-panel-content">
 
 <p aria-live="polite" id="update-game-status" role="status"></p>
 <p>ログイン情報・コイン・育成データは残ります。公開直後は、反映まで少し待ってから再度お試しください。</p>
 
 </div></dialog>
-<script data-game-src="update.js?v=2.2.2" type="application/json"></script>
+<script data-game-src="mobile-home.js?v=2.2.3" type="application/json"></script>
+<script data-game-src="update.js?v=2.2.3" type="application/json"></script>
 <script>
 (async () => {
     document.getElementById('session-retry').addEventListener('click', () => location.reload());

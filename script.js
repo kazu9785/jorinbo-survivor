@@ -163,31 +163,31 @@ function selectCharacter(id) {
 }
 function renderCharacterCards() {
     const container = document.getElementById('character-cards');
-    container.replaceChildren();
-    const ids = ['rookie',...OATH_TIERS.flatMap(tier=>tier.members)];
-    document.getElementById('oath-owned-count').textContent = gameData.roster.owned.length+' / '+ids.length+'体';
-    const view=document.getElementById('oath-filter').value;
-    for (const id of ids) {
-        if (view==='owned' && !heroOwned(id) || Number(view)>0 && OATH_RARITY.get(id)!==Number(view)) continue;
-        const character = CHARACTERS[id], grade=OATH_RARITY.get(id), tier=OATH_TIERS[grade-1];
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'character-card';
-        const selected = gameData.character === id;
-        button.classList.toggle('selected', selected);
-        button.setAttribute('aria-pressed', String(selected));
-        const rank=document.createElement('span');rank.className='oath-card-rank';
-        rank.textContent=tier?.name || '初期キャラ';
-        button.style.setProperty('--rarity',tier?.color || '#b5cfdf');
-        const name=document.createElement('strong');name.textContent=character.name;
-        const trait=document.createElement('small');trait.textContent=character.detail;
-        const state=document.createElement('b');
-        state.textContent=!heroOwned(id)?'星契召喚で加入':selected?'✓ 選択中':'選択する';
-        button.append(rank,heroPortrait(character),name,trait,state);
-        button.disabled=!heroOwned(id);
-        button.addEventListener('click', () => selectCharacter(id));
-        container.appendChild(button);
+    const filter = document.getElementById('oath-filter').value;
+    const ids = HERO_IDS.filter(id => filter === 'all' ||
+        (filter === 'owned' ? heroOwned(id) : OATH_RARITY.get(id) === Number(filter)));
+    document.getElementById('oath-owned-count').textContent = HERO_IDS.filter(heroOwned).length + ' / ' + HERO_IDS.length + '体';
+    const character = getSelectedCharacter();
+    const summary = document.getElementById('character-active');
+    if (summary.dataset.hero !== gameData.character) {
+        summary.dataset.hero = gameData.character;
+        const info = document.createElement('div');
+        const title = document.createElement('strong');
+        title.textContent = character.name + ' ・ ' + character.role;
+        const trait = document.createElement('p');
+        trait.textContent = character.detail;
+        const label = document.createElement('small');
+        label.textContent = '出撃中';
+        info.append(label, title, trait);
+        summary.replaceChildren(heroPortrait(character), info);
     }
+    renderHeroBox(container, ids, {
+        selected: gameData.character,
+        onPick(id) {
+            if (!heroOwned(id)) oathShowHero(id);
+            else if (id !== gameData.character) selectCharacter(id);
+        }
+    });
 }
 const oathFilter=document.getElementById('oath-filter');
 OATH_TIERS.forEach((tier,index)=>oathFilter.add(new Option(tier.name,index+1)));
@@ -196,6 +196,7 @@ document.getElementById('btn-character').addEventListener('click', () => {
     if (homeScreen.classList.contains('hidden') || btnBattle.disabled) return;
     renderCharacterCards();
     document.getElementById('character-modal').classList.remove('hidden');
+    document.querySelector('#character-modal .character-panel').scrollTop = 0;
     document.getElementById('btn-close-character').focus();
 });
 function closeCharacterSelect() {
@@ -204,7 +205,8 @@ function closeCharacterSelect() {
 }
 document.getElementById('btn-close-character').addEventListener('click', closeCharacterSelect);
 document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !document.getElementById('character-modal').classList.contains('hidden')) closeCharacterSelect();
+    if (event.key === 'Escape' && !document.getElementById('oath-hero-dialog').open &&
+        !document.getElementById('character-modal').classList.contains('hidden')) closeCharacterSelect();
 });
 
 // 3択強化はこの挑戦の間だけ保持。gameDataやFirebaseには保存しない。
@@ -809,7 +811,7 @@ function diagnosticError(error, stage, data) {
     const fields = data ? saveDiagnosticFields(data) : [];
     const result = new Error(error.message);
     result.code = error.code;
-    result.diagnostic = 'Ver.2.3.0 / ' + stage + '\nプロジェクト: ' + (typeof firebaseConfig !== 'undefined' ? firebaseConfig.projectId : '不明') + '\nエラー: ' + (error.code || 'unknown') + '\n' + error.message + (data ? '\n保存形式: ' + (fields.length ? fields.slice(0,12).join(', ') : '基本項目の不一致なし（サーバー側判定の確認が必要）') : '');
+    result.diagnostic = 'Ver.2.3.1 / ' + stage + '\nプロジェクト: ' + (typeof firebaseConfig !== 'undefined' ? firebaseConfig.projectId : '不明') + '\nエラー: ' + (error.code || 'unknown') + '\n' + error.message + (data ? '\n保存形式: ' + (fields.length ? fields.slice(0,12).join(', ') : '基本項目の不一致なし（サーバー側判定の確認が必要）') : '');
     result.message = result.diagnostic;
     return result;
 }
@@ -863,6 +865,8 @@ async function loadCloudData(user) {
     updateCoinDisplays();
     updateCharacterDisplay();
     if (document.getElementById('equipment-dialog').open) renderEquipment();
+    if (document.getElementById('training-dialog').open) refreshTrainingView();
+    if (!document.getElementById('character-modal').classList.contains('hidden')) renderCharacterCards();
     cloudStatus('クラウド同期済み');
 }
 function scheduleCloudSave() {

@@ -291,9 +291,8 @@ function openEquipmentMenu(dialogId) {
 
 function initEquipmentUI(){
  setupWishPanel();
- const select=document.getElementById('equipment-character'),filter=document.getElementById('equipment-filter-character');
+ const filter=document.getElementById('equipment-filter-character');
  EQ_CHARS.forEach(id => filter.add(new Option(CHARACTERS[id].name+'系',id)));
- select.addEventListener('change',()=>{if(heroOwned(select.value))armoryHero=select.value;equipmentPage=0;renderEquipment();});
  ['equipment-filter-character','equipment-filter-slot','equipment-filter-grade','equipment-filter-affix','equipment-sort'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{equipmentPage=0;renderEquipment();}));
  document.getElementById('btn-equipment').addEventListener('click',()=>openEquipmentMenu('equipment-dialog'));
  document.getElementById('btn-summon').addEventListener('click',()=>openEquipmentMenu('summon-menu-dialog'));

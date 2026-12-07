@@ -13,16 +13,16 @@ try {
     }
 } catch (_) {}
 </script>
-<meta content="2.3.0" name="app-version"/>
-<link href="manifest.webmanifest?v=2.3.0" rel="manifest"/>
+<meta content="2.3.1" name="app-version"/>
+<link href="manifest.webmanifest?v=2.3.1" rel="manifest"/>
 <meta content="#101827" name="theme-color"/>
 <meta content="yes" name="mobile-web-app-capable"/>
 <meta content="yes" name="apple-mobile-web-app-capable"/>
 <meta content="常林暴" name="apple-mobile-web-app-title"/>
-<link href="apple-touch-icon.png?v=2.3.0" rel="apple-touch-icon"/>
-<link href="icon-192.png?v=2.3.0" rel="icon" type="image/png"/>
-<link href="style.css?v=2.3.0" rel="stylesheet"/><link href="expedition.css?v=2.3.0" rel="stylesheet"/>
-<link href="mobile-home.css?v=2.3.0" rel="stylesheet"/>
+<link href="apple-touch-icon.png?v=2.3.1" rel="apple-touch-icon"/>
+<link href="icon-192.png?v=2.3.1" rel="icon" type="image/png"/>
+<link href="style.css?v=2.3.1" rel="stylesheet"/><link href="expedition.css?v=2.3.1" rel="stylesheet"/>
+<link href="mobile-home.css?v=2.3.1" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&amp;family=Roboto:wght@700&amp;display=swap" rel="stylesheet"/>
 <script>
 // An update token is shared by HTML, CSS and local JavaScript, including unchanged filenames.
@@ -63,7 +63,7 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <p class="update-inline-status" data-update-status="" role="status"></p>
 <button data-info-dialog="overview-guide" type="button">ゲーム概要</button>
 <button data-info-dialog="play-guide" type="button">遊び方・用語ガイド</button>
-<button data-info-dialog="release-guide" hidden="" type="button"><span class="app-version">Ver.2.3.0</span> · 更新履歴</button>
+<button data-info-dialog="release-guide" hidden="" type="button"><span class="app-version">Ver.2.3.1</span> · 更新履歴</button>
 </div>
 <p aria-live="polite" class="status-message" id="auth-status"></p>
 <button class="install-game-button" type="button">ホーム画面に追加</button>
@@ -149,7 +149,7 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <p class="update-inline-status" data-update-status="" role="status"></p>
 <button data-info-dialog="overview-guide" type="button">ゲーム概要</button>
 <button data-info-dialog="play-guide" type="button">遊び方・用語ガイド</button>
-<button data-info-dialog="release-guide" hidden="" type="button"><span class="app-version">Ver.2.3.0</span> · 更新履歴</button>
+<button data-info-dialog="release-guide" hidden="" type="button"><span class="app-version">Ver.2.3.1</span> · 更新履歴</button>
 </div>
 <details class="home-settings"><summary>⚙ 設定・アカウント</summary><div class="settings-grid"><details class="control-settings"><summary>スマホ操作設定</summary>
 <label><input type="checkbox" id="control-clear-shots"/> 敵弾くっきり</label>
@@ -185,9 +185,10 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <div aria-labelledby="character-title" aria-modal="true" class="account-modal hidden" id="character-modal" role="dialog">
 <div class="character-panel persistent-panel"><header class="persistent-panel-header"><h2 id="character-title">キャラクター選択</h2><button aria-label="キャラクター選択を閉じる" class="back-btn persistent-close" id="btn-close-character">決定して戻る</button></header><div class="persistent-panel-content">
 
-<p>仲間 <strong id="oath-owned-count"></strong>　<span>星契召喚で新しい仲間を迎えよう。</span></p>
-<label class="oath-filter">表示 <select id="oath-filter"><option value="all">全キャラ</option><option value="owned">所持中</option></select></label>
-<div id="character-cards"></div>
+<div id="character-active" class="hero-active-summary" aria-live="polite" aria-atomic="true"></div>
+<div class="hero-box-tools"><span>仲間 <strong id="oath-owned-count"></strong></span>
+<label class="oath-filter">表示 <select id="oath-filter"><option value="all">全キャラ</option><option value="owned">所持中</option></select></label></div>
+<div id="character-cards" class="hero-box"></div>
 
 </div></div>
 </div>
@@ -355,12 +356,15 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 </div>
 <dialog aria-labelledby="training-title" class="persistent-panel" id="training-dialog"><header class="persistent-panel-header"><h2 id="training-title">キャラクター育成</h2><form method="dialog"><button aria-label="キャラクター育成を閉じる" class="persistent-close" type="submit">✕ 閉じる</button></form></header><div class="persistent-panel-content">
 
-<label>キャラクター <select id="training-character"></select></label>
+<div id="training-character" class="hero-box"></div>
+<div id="training-detail" hidden>
+<button id="training-back" class="hero-list-back" type="button">‹ キャラ一覧へ</button>
 <div id="training-summary"></div>
 <p>このキャラで条件を達成し、コインで育成！ 効果が出るのは選んだ1ルートです。</p>
 <p>ルート変更は次の冒険から。切り替えは無料！</p>
 <div id="training-cards"></div>
 <details><summary>📖 育成のルール</summary><p>最高WAVEまたは使用回数のどちらかを達成し、コインを払うと育成できます。購入済みレベルは残ります。中断再開は保存時のルートとレベルを使います。開発テストは育成記録の対象外です。</p></details>
+</div>
 
 </div></dialog>
 <dialog aria-labelledby="adaptation-wave" id="adaptation-dialog">
@@ -371,34 +375,35 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore-compat.js"></script>
-<script data-game-src="firebase-config.js?v=2.3.0" type="application/json"></script>
-<script data-game-src="audio.js?v=2.3.0" type="application/json"></script>
-<script data-game-src="oath.js?v=2.3.0" type="application/json"></script>
-<script data-game-src="presentation.js?v=2.3.0" type="application/json"></script>
-<script data-game-src="stages.js?v=2.3.0" type="application/json"></script>
-<script data-game-src="equipment.js?v=2.3.0" type="application/json"></script>
-<script data-game-src="mastery.js?v=2.3.0" type="application/json"></script>
-<script data-game-src="training.js?v=2.3.0" type="application/json"></script>
-<script data-game-src="adventure.js?v=2.3.0" type="application/json"></script>
-<script data-game-src="forge.js?v=2.3.0" type="application/json"></script>
-<script data-game-src="collision.js?v=2.3.0" type="application/json"></script>
-<script data-game-src="motion-art.js?v=2.3.0" type="application/json"></script>
-<script data-game-src="heroes.js?v=2.3.0" type="application/json"></script>
-<script data-game-src="skill-effects.js?v=2.3.0" type="application/json"></script>
-<script data-game-src="expedition.js?v=2.3.0" type="application/json"></script>
-<script data-game-src="terrain.js?v=2.3.0" type="application/json"></script>
-<script data-game-src="armory.js?v=2.3.0" type="application/json"></script>
-<script data-game-src="equipment-wishlist.js?v=2.3.0" type="application/json"></script>
-<script data-game-src="dodge-practice.js?v=2.3.0" type="application/json"></script>
-<script data-game-src="battle-updates.js?v=2.3.0" type="application/json"></script>
-<script data-game-src="script.js?v=2.3.0" type="application/json"></script>
+<script data-game-src="firebase-config.js?v=2.3.1" type="application/json"></script>
+<script data-game-src="audio.js?v=2.3.1" type="application/json"></script>
+<script data-game-src="oath.js?v=2.3.1" type="application/json"></script>
+<script data-game-src="presentation.js?v=2.3.1" type="application/json"></script>
+<script data-game-src="stages.js?v=2.3.1" type="application/json"></script>
+<script data-game-src="equipment.js?v=2.3.1" type="application/json"></script>
+<script data-game-src="mastery.js?v=2.3.1" type="application/json"></script>
+<script data-game-src="training.js?v=2.3.1" type="application/json"></script>
+<script data-game-src="adventure.js?v=2.3.1" type="application/json"></script>
+<script data-game-src="forge.js?v=2.3.1" type="application/json"></script>
+<script data-game-src="collision.js?v=2.3.1" type="application/json"></script>
+<script data-game-src="motion-art.js?v=2.3.1" type="application/json"></script>
+<script data-game-src="heroes.js?v=2.3.1" type="application/json"></script>
+<script data-game-src="hero-box.js?v=2.3.1" type="application/json"></script>
+<script data-game-src="skill-effects.js?v=2.3.1" type="application/json"></script>
+<script data-game-src="expedition.js?v=2.3.1" type="application/json"></script>
+<script data-game-src="terrain.js?v=2.3.1" type="application/json"></script>
+<script data-game-src="armory.js?v=2.3.1" type="application/json"></script>
+<script data-game-src="equipment-wishlist.js?v=2.3.1" type="application/json"></script>
+<script data-game-src="dodge-practice.js?v=2.3.1" type="application/json"></script>
+<script data-game-src="battle-updates.js?v=2.3.1" type="application/json"></script>
+<script data-game-src="script.js?v=2.3.1" type="application/json"></script>
 <dialog aria-labelledby="install-guide-title" class="persistent-panel" id="install-guide"><header class="persistent-panel-header"><h2 id="install-guide-title">ホーム画面に追加</h2><form method="dialog"><button aria-label="ホーム画面に追加を閉じる" class="persistent-close" type="submit">✕ 閉じる</button></form></header><div class="persistent-panel-content">
 
 <p id="install-guide-text"></p>
 <p>追加後はアイコンから起動できます。ログイン・ランキングにはインターネット接続が必要です。初回は再ログインを求められる場合があります。</p>
 
 </div></dialog>
-<script data-game-src="install.js?v=2.3.0" type="application/json"></script>
+<script data-game-src="install.js?v=2.3.1" type="application/json"></script>
 <dialog aria-labelledby="play-guide-title" class="game-info-dialog persistent-panel" id="play-guide"><header class="persistent-panel-header"><h2 id="play-guide-title">遊び方・用語ガイド</h2><form method="dialog"><button aria-label="遊び方・用語ガイドを閉じる" class="persistent-close" type="submit">✕ 閉じる</button></form></header><div class="persistent-panel-content">
 
 <p class="guide-lead">迫ってくる敵を避け、ボスを倒してWAVE100クリアを目指そう！</p>
@@ -472,7 +477,8 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 </div></dialog>
 <dialog aria-labelledby="release-guide-title" class="game-info-dialog persistent-panel" id="release-guide"><header class="persistent-panel-header"><h2 id="release-guide-title">更新履歴</h2><form method="dialog"><button aria-label="更新履歴を閉じる" class="persistent-close" type="submit">✕ 閉じる</button></form></header><div class="persistent-panel-content">
 
-<p class="guide-lead">いま開いている版：<strong class="app-version">Ver.2.3.0</strong></p>
+<p class="guide-lead">いま開いている版：<strong class="app-version">Ver.2.3.1</strong></p>
+<article><h3>Ver.2.3.1</h3><p>育成とキャラ選択に画像付きのボックスを追加。所持キャラから選べます。</p></article>
 <article><h3>Ver.2.3.0</h3><p>出撃時の戦力で敵の強さが変化。WAVEクリアで冒険中の強化を1つ獲得。装備画面で仲間を選べます。</p></article>
 <article><h3>Ver.2.2.3</h3><p>スマホのホームに5つのタブを追加。画面下からガチャ・装備・バトル・強化・メニューを切り替えられます。</p></article>
 <article><h3>Ver.2.2.2</h3><p>武器強化と能力強化の全6項目に専用イラストを追加。WAVEクリア時も同じ絵で強化を選べます。</p></article>
@@ -535,7 +541,8 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <div class="armory-summary"><span id="equipment-box-summary"></span><button data-guide-section="help-equipment" data-info-dialog="play-guide" type="button">装備ガイド</button></div>
 <p id="equipment-box-status" role="status"></p>
 <nav class="armory-tabs" aria-label="装備ボックスの表示"><button type="button" data-armory-view="equip">装備を選ぶ</button><button type="button" data-armory-view="box">全装備・整理</button><button type="button" data-armory-view="sets">装備セット</button></nav>
-<div class="armory-body"><button type="button" class="armory-wishes" data-open-wishes>欲しい装備</button><section id="armory-family"><div class="armory-hero"><div id="armory-portrait"></div><div><label>装備する仲間<select id="equipment-character"></select></label><small id="armory-family-caption"></small></div></div>
+<div class="armory-body"><button type="button" class="armory-wishes" data-open-wishes>欲しい装備</button><section id="armory-family"><div class="armory-hero"><div id="armory-portrait"></div><div><span class="armory-hero-label">装備する仲間</span><button id="equipment-character" type="button" aria-expanded="false" aria-controls="armory-hero-choices"></button><small id="armory-family-caption"></small></div></div>
+<div id="armory-hero-choices" class="hero-box" hidden></div>
 <div id="armory-loadout-area"><h3>いまの装備</h3><div id="equipment-loadout"></div><button id="armory-current" type="button">装備中の詳細・取り外し</button></div></section>
 <section class="forge-panel" id="armory-sets" hidden><h3>セット・おまかせ装備</h3>
 <p>装備と育成ルートを3セット保存。登録した装備は保護されます。</p><div id="loadout-presets"></div>
@@ -576,15 +583,15 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <dialog aria-labelledby="equipment-probability-title" class="game-info-dialog equipment-dialog persistent-panel" id="equipment-probability-dialog"><header class="persistent-panel-header"><h2 id="equipment-probability-title">排出率・特殊スキルの付与確率</h2><form method="dialog"><button aria-label="排出率・特殊スキルの付与確率を閉じる" class="persistent-close">✕ 閉じる</button></form></header><div class="persistent-panel-content">
 <div class="equipment-probability-scroll" id="equipment-probability-content"></div>
 </div></dialog>
-<script data-game-src="guide.js?v=2.3.0" type="application/json"></script>
+<script data-game-src="guide.js?v=2.3.1" type="application/json"></script>
 <dialog aria-labelledby="update-game-title" class="game-info-dialog persistent-panel" id="update-game-dialog"><header class="persistent-panel-header"><h2 id="update-game-title">最新版に更新</h2><button aria-label="最新版に更新を閉じる" class="persistent-close" id="update-game-close" type="button">✕ 閉じる</button></header><div class="persistent-panel-content">
 
 <p aria-live="polite" id="update-game-status" role="status"></p>
 <p>ログイン情報・コイン・育成データは残ります。公開直後は、反映まで少し待ってから再度お試しください。</p>
 
 </div></dialog>
-<script data-game-src="mobile-home.js?v=2.3.0" type="application/json"></script>
-<script data-game-src="update.js?v=2.3.0" type="application/json"></script>
+<script data-game-src="mobile-home.js?v=2.3.1" type="application/json"></script>
+<script data-game-src="update.js?v=2.3.1" type="application/json"></script>
 <script>
 (async () => {
     document.getElementById('session-retry').addEventListener('click', () => location.reload());

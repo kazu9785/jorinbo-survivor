@@ -452,15 +452,7 @@ button:disabled { cursor: wait; opacity: 0.6; }
 .selected-character .hero-portrait { --portrait-height:64px; }
 .character-panel { width: min(960px, 94vw); max-height: 90vh; overflow-y: auto; padding: 24px; box-sizing: border-box; background: #131c2d; border: 2px solid #59cfff; border-radius: 16px; text-align: center; }
 .character-panel p { line-height: 1.6; }
-#character-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 20px 0; }
-.character-card { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px; border: 2px solid #475568; border-radius: 12px; color: white; background: #202d43; cursor: pointer; font: inherit; }
-.character-card .hero-portrait { width: 100%; --portrait-height:160px; }
-.character-card small { line-height: 1.6; }
-.character-card b { margin-top: auto; color: #8de8ff; }
-.character-card.selected { border-color: #5de8ff; background: #233e55; }
-.character-card:focus-visible { outline: 3px solid #ffdc65; outline-offset: 2px; }
 .enemy-rusher { background-image: url('常林暴.png?v=1.9.6'); width: 60px; height: 60px; filter: drop-shadow(0 0 5px #ff374d); }
-@media (max-width: 700px) { #character-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .character-card .hero-portrait { --portrait-height:120px; } }
 #home-screen { overflow-y: auto; }
 
 /* 4属性のボス演出 */
@@ -1293,11 +1285,7 @@ body.lite-mode .skill-cast-ring,body.lite-mode .skill-laser-column {display:none
 .oath-detail {max-width:min(440px,94vw);}
 #oath-hero-detail {text-align:center;line-height:1.55;}
 #oath-hero-detail .hero-portrait {--portrait-height:180px;margin:0 auto;}
-.oath-rank,.oath-card-rank {color:var(--rarity);font-weight:bold;}
-.character-card .oath-card-rank {align-self:flex-start;font-size:.8em;border-bottom:2px solid var(--rarity);}
-.character-card:disabled {opacity:1;cursor:default;background:#1a2536;color:#c5ccda;}
-.character-card:disabled .hero-portrait {opacity:.78;}
-.character-card:disabled b {color:#c3cdde;}
+.oath-rank {color:var(--rarity);font-weight:bold;}
 
 .oath-filter {display:flex;gap:.7rem;align-items:center;width:fit-content;margin:0 auto;color:#c5d7e9;}
 .oath-filter select {background:#1a2d44;border:1px solid #7695b3;border-radius:.55rem;color:#f4f7fc;padding:.45rem .75rem;font:inherit;}
@@ -1323,4 +1311,77 @@ body.lite-mode .skill-cast-ring,body.lite-mode .skill-laser-column {display:none
 @media(max-width:740px),(any-pointer:coarse) {
  .clear-enemy-shots #world-layer :is(.hero-bullet,.hero-fx,.skill-cast-visual,.involute-bullet,.world-pulse) {opacity:.35;}
  .clear-enemy-shots #world-layer :is(.enemy-bullet,.boss-fire,.golem-rock) {outline:2px solid #fff8bd;box-shadow:0 0 5px 2px #ee702e;z-index:12;}
+}
+
+/* キャラボックス */
+.hero-box {display:grid; gap:22px; min-width:0; text-align:left;}
+.hero-box[hidden], #training-detail[hidden] {display:none;}
+.hero-box-section {min-width:0; margin:0;}
+.hero-box .hero-box-heading {
+    display:flex; align-items:center; gap:8px; margin:0 0 9px; padding:0;
+    color:#eef7ff; font:700 1rem/1.4 system-ui,sans-serif;
+}
+.hero-box-heading::before {content:""; width:4px; height:1em; border-radius:2px; background:#76e1dd;}
+.hero-box-heading small {color:#afc9d9; font:600 .76rem/1.4 system-ui,sans-serif;}
+.hero-box-section[data-ownership="locked"] .hero-box-heading::before {background:#8192aa;}
+.hero-box-grid {
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,112px),1fr));
+    align-items:stretch; gap:9px; min-width:0;
+}
+:is(#training-character,#character-cards,#armory-hero-choices) .hero-box-tile {
+    display:flex; flex-direction:column; box-sizing:border-box; width:100%; min-width:0; min-height:0;
+    margin:0; padding:0; overflow:hidden; position:relative; cursor:pointer;
+    border:1px solid #688797; border-color:color-mix(in srgb,var(--hero-rank) 58%,#344556);
+    border-radius:11px; background:#182740; color:#f2f6fc; text-align:center;
+    box-shadow:0 2px 6px #03091366; font:inherit; -webkit-tap-highlight-color:transparent;
+}
+.hero-box-art {
+    position:relative; isolation:isolate; display:block; width:100%; aspect-ratio:1.2; overflow:hidden;
+    background:radial-gradient(ellipse at 50% 72%,#36516b,#152238 84%);
+    background:radial-gradient(ellipse at 50% 72%,color-mix(in srgb,var(--hero-rank) 25%,#24374c),#152238 84%);
+}
+.hero-box-art img {display:block; width:100%; height:100%; object-fit:cover; object-position:center top;}
+.hero-box-name {
+    display:flex; align-items:center; justify-content:center; flex:1; box-sizing:border-box; width:100%;
+    min-height:2.1em; padding:.28em .18em; border-top:2px solid var(--hero-rank);
+    background:#182740; color:#f4f7fc; font:700 clamp(.78rem,2.9vw,.91rem)/1.25 system-ui,sans-serif;
+    overflow-wrap:anywhere;
+}
+.hero-box-current, .hero-box-lock {
+    position:absolute; right:4px; bottom:4px; border-radius:5px;
+    color:#e7fffe; background:#0b333ce8; border:1px solid #79dadd;
+}
+.hero-box-current {padding:1px 5px; font:700 10px/1.5 system-ui,sans-serif;}
+.hero-box-lock {width:17px; height:18px; border:0; background:#101b2de6;}
+.hero-box-lock::before, .hero-box-lock::after {content:""; position:absolute; box-sizing:border-box; left:50%; transform:translateX(-50%);}
+.hero-box-lock::before {top:3px; width:8px; height:8px; border:1.5px solid #c8d5e2; border-radius:5px;}
+.hero-box-lock::after {top:8px; width:10px; height:7px; border-radius:2px; background:#c8d5e2;}
+.hero-box-section[data-ownership="locked"] .hero-box-art {background:radial-gradient(ellipse at 50% 76%,#344152,#162030 86%);}
+.hero-box-section[data-ownership="locked"] .hero-box-art img {filter:grayscale(1) brightness(.54);}
+.hero-box-section[data-ownership="locked"] .hero-box-name {background:#1a2435; color:#dce5f0; border-color:#58697c;}
+:is(#training-character,#character-cards,#armory-hero-choices) [data-ownership="locked"] .hero-box-tile {border-color:#46576c;}
+:is(#training-character,#character-cards,#armory-hero-choices) .hero-box-tile[data-current] {border-color:#89f6ee; box-shadow:0 0 0 1px #89f6ee;}
+@media (hover:hover) { .hero-box .hero-box-tile:hover .hero-box-name {background:#2b415b; color:white;} }
+.hero-box .hero-box-tile:focus-visible, .hero-list-back:focus-visible, #equipment-character:focus-visible {outline:3px solid #ffdc82; outline-offset:2px;}
+.hero-active-summary {display:flex; align-items:center; gap:12px; padding:8px 14px; border:1px solid #3c5d75; border-radius:12px; background:#192b40; text-align:left;}
+.hero-active-summary .hero-portrait {flex:0 0 46px; --portrait-height:64px;}
+.hero-active-summary small, .hero-active-summary strong {display:block;}
+.hero-active-summary small {color:#90eae0; font:700 .74rem/1.45 system-ui,sans-serif;}
+.hero-active-summary strong {color:#f1f6fb; font-size:1rem;}
+.character-panel .hero-active-summary p {margin:3px 0 0; font:normal .86rem/1.45 system-ui,sans-serif; color:#c4d5e7;}
+.hero-box-tools {display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin:14px 0; color:#c4d5e7; font-size:.87rem;}
+.hero-box-tools strong {color:#ecf7ff;}
+.hero-box-tools .oath-filter {margin:0; gap:5px;}
+#training-dialog .hero-list-back, #equipment-dialog #equipment-character {
+    border:1px solid #587e96; border-radius:8px; background:#233c51; color:#e8faff; font:700 .87rem/1.3 system-ui,sans-serif;
+    min-height:40px; padding:7px 12px; cursor:pointer;
+}
+#equipment-dialog #equipment-character {min-height:36px; margin:2px 0;}
+.armory-hero-label {display:block; color:#b8c9d9; font:600 .76rem/1.35 system-ui,sans-serif;}
+#armory-hero-choices {margin:14px 0;}
+#armory-hero-choices .hero-box-grid {grid-template-columns:repeat(auto-fill,minmax(min(100%,84px),1fr));}
+@media (max-width:520px) {
+    .hero-box-grid, #armory-hero-choices .hero-box-grid {grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px;}
+    .hero-box {gap:18px;}
+    .hero-box-art {aspect-ratio:1.08;}
 }

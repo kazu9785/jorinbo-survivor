@@ -1,25 +1,43 @@
 let armoryHero = 'rookie';
 function syncArmoryRoster() {
-    const select = document.getElementById('equipment-character');
     const owned = HERO_IDS.filter(heroOwned);
     if (!owned.includes(armoryHero)) armoryHero = owned.includes(gameData.character) ? gameData.character : owned[0] || 'rookie';
-    if (select.dataset.roster !== owned.join(',')) {
-        select.replaceChildren(...owned.map(id => new Option(CHARACTERS[id].name,id)));
-        select.dataset.roster = owned.join(',');
-    }
-    select.value = armoryHero;
     equipmentViewedCharacter = heroEquipmentCharacter(armoryHero);
+    const trigger = document.getElementById('equipment-character');
+    trigger.textContent = CHARACTERS[armoryHero].name + ' ▾';
+    trigger.setAttribute('aria-label', '装備する仲間を選ぶ　' + CHARACTERS[armoryHero].name);
+    const box = document.getElementById('armory-hero-choices');
+    if (!box.hidden) {
+        renderHeroBox(box, owned, {selected: armoryHero, selectedLabel: '装備先', onPick(id) {
+            if (!heroOwned(id)) return;
+            armoryHero = id;
+            equipmentPage = 0;
+            setArmoryChooser(false);
+            renderEquipment();
+            trigger.focus();
+        }});
+    }
+}
+function setArmoryChooser(open) {
+    document.getElementById('armory-hero-choices').hidden = !open;
+    document.getElementById('equipment-character').setAttribute('aria-expanded', String(open));
+    if (open) syncArmoryRoster();
 }
 let armoryView='equip',armorySlot=0;
 const SLOT_SIGILS=['⚔','♜','⛨','➟'];
 function changeArmoryView(view) {
+    setArmoryChooser(false);
     armoryView=view;equipmentPage=0;saleSelectionMode=false;renderEquipment();
 }
 function resetArmory() {
+    setArmoryChooser(false);
     armoryView='equip';armorySlot=0;equipmentPage=0;saleSelectionMode=false;
     for(const id of ['equipment-filter-character','equipment-filter-slot','equipment-filter-grade','equipment-filter-affix'])document.getElementById(id).value='all';
 }
 function initArmoryUI() {
+    document.getElementById('equipment-character').addEventListener('click', () => {
+        setArmoryChooser(document.getElementById('armory-hero-choices').hidden);
+    });
     for(const b of document.querySelectorAll('[data-armory-view]'))b.onclick=()=>changeArmoryView(b.dataset.armoryView);
 }
 function armorySide(parent,item,label) {
@@ -49,7 +67,7 @@ function renderArmorySlots() {
     $('equipment-filter-slot').parentElement.hidden=armoryView!=='box';
     const familyHero=armoryHero;
     $('armory-portrait').replaceChildren(previewHero(familyHero));
-    $('armory-family-caption').textContent=CHARACTERS[familyHero].name+' ・ '+CHARACTERS[equipmentViewedCharacter].name+'系の共通装備';
+    $('armory-family-caption').textContent=CHARACTERS[equipmentViewedCharacter].name+'系の共通装備';
     const loadout=$('equipment-loadout');loadout.replaceChildren();
     for(const [slot,name] of EQ_SLOTS.entries()){
         const item=decodeEquipment(gameData.equipment.equipped[c*4+slot]);

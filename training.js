@@ -249,26 +249,33 @@ function renderTraining() {
   equip.addEventListener('click',()=>{if(!canEditTraining()||!heroOwned(id))return;p.route=route.id;saveData();renderTraining();});card.appendChild(equip);cards.appendChild(card);
  }
 }
+function showTrainingRoster(restoreFocus = false) {
+    const box = document.getElementById('training-character');
+    document.getElementById('training-detail').hidden = true;
+    box.hidden = false;
+    renderHeroBox(box, HERO_IDS, {selected: gameData.character, onPick: openTrainingDetails});
+    if (restoreFocus) box.querySelector('[data-hero="' + trainingViewedCharacter + '"]')?.focus();
+}
+function openTrainingDetails(id) {
+    trainingViewedCharacter = id;
+    document.getElementById('training-character').hidden = true;
+    document.getElementById('training-detail').hidden = false;
+    renderTraining();
+    document.getElementById('training-back').focus();
+}
+function refreshTrainingView() {
+    if (document.getElementById('training-detail').hidden) showTrainingRoster();
+    else renderTraining();
+}
 function openCharacterTraining() {
     if (!canEditTraining()) { alert('同期中や戦闘開始中は育成を変更できません。'); return; }
-    const select = document.getElementById('training-character');
-    select.replaceChildren();
-    for (const owned of [true, false]) {
-        const group = document.createElement('optgroup');
-        group.label = owned ? '育成できる仲間' : '未加入・効果をプレビュー';
-        for (const id of TRAINING_CHARACTERS.filter(id => heroOwned(id) === owned)) {
-            group.appendChild(new Option(CHARACTERS[id].name, id));
-        }
-        if (group.children.length) select.appendChild(group);
-    }
-    trainingViewedCharacter = gameData.character;
-    select.value = trainingViewedCharacter;
-    renderTraining();
-    showHomePanel(document.getElementById('training-dialog'));
+    showTrainingRoster();
+    const dialog = document.getElementById('training-dialog');
+    showHomePanel(dialog);
+    dialog.scrollTop = 0;
 }
 function initTrainingUI() {
-    const select = document.getElementById('training-character');
-    select.addEventListener('change', () => { trainingViewedCharacter = select.value; renderTraining(); });
+    document.getElementById('training-back').addEventListener('click', () => showTrainingRoster(true));
     document.getElementById('btn-training').addEventListener('click', openCharacterTraining);
 }
 function trainingCheckpoint() {

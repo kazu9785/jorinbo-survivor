@@ -15,7 +15,7 @@ function repairRoster(saved) {
     return validRoster(saved) ? {version:1,owned:[...saved.owned]} : {version:1,owned:['rookie']};
 }
 function heroOwned(id) { return gameData.roster?.owned.includes(id) === true; }
-function heroEquipmentCharacter() { return gameData.character==='rookie' ? 'balance' : heroFamily(); }
+function heroEquipmentCharacter(id = gameData.character) { return id === 'rookie' ? 'balance' : heroFamily(id); }
 let heroFacing=0,heroShotUntil=0,heroShotDuration=160,heroHurtUntil=0,heroShots=0,heroAttackAngle=0,heroLastAwakened=-Infinity;
 function heroResetCombat(){heroFacing=0;heroShots=0;heroShotUntil=0;heroHurtUntil=0;heroLastAwakened=gameNow();heroSetPose();document.querySelectorAll('.hero-fx').forEach(e=>e.remove());}
 // Wardrobe art is cached once per page and follows the game's manual-update token.
@@ -117,6 +117,7 @@ function heroFire(damage,count,size){
   Object.assign(el.style,{width:visual+'px',height:visual+'px',left:playerX+'px',top:playerY+'px',transform:`translate(-50%,-50%) rotate(${a}rad)`});heroEffect(el,id,strong||trained?3:1);worldLayer.appendChild(el);
   bullets.push({salvo,trialStrong:strong,element:el,x:playerX,y:playerY,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,damage:damage*(strong?(kit.strike||1.75)*(1+personalTrainingBonus('strike')/100):1),hero:id,kit,pulse:signature&&i===0?kit.pulse:0,hitShape:hitPose('shot/'+id+'/'+(strong||trained?3:1),visual,visual,.5,.5,a),hit:new Set(),remaining:kit.pierce || (id==='speed'?2:1),expiresAt:gameNow()+range/speed*1000/60});
  }
+ strideVolley(id,damage,angle);
  heroFx(id,0,playerX+Math.cos(angle)*22,playerY+Math.sin(angle)*22,angle,38);
  playSound('hero_'+id,.32);
  if(awakened){
@@ -127,6 +128,8 @@ function heroFire(damage,count,size){
  }
 }
 function heroHit(b,e,impact=hitEnemyAim(e)){
+ if (b.secondary) { damageEnemy(e,b.damage); return; }
+ splitOnImpact(b,e,impact);
  trialProjectile(b);
  const {x,y}=impact;damageEnemy(e,equipmentBulletDamage(e,trainingBulletDamage(e,b.damage)));heroFx(b.hero,2,x,y,0,42);
  if(!waveEventActive||isGameOver||isPaused)return;

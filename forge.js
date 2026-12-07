@@ -43,7 +43,7 @@ function seriesSummary(items){return seriesCounts(items).map((n,id)=>n?`${SERIES
 function presetReservedIds(){return (gameData.forge?.presets||[]).flatMap(w=>unpackPreset(w)?.ids||[]).filter(Boolean);}
 function forgeMessage(text){document.getElementById('forge-status').textContent=text;}
 function loadoutTrainingHero() {
- return heroEquipmentCharacter()===equipmentViewedCharacter ? gameData.character : equipmentViewedCharacter;
+ return armoryHero;
 }
 function saveLoadout(index,name){
  if(!canEditTraining()||!Number.isInteger(index)||index<0||index>=12||Math.floor(index/3)!==EQ_CHARS.indexOf(equipmentViewedCharacter))return false;

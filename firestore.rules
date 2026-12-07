@@ -208,11 +208,13 @@ service cloud.firestore {
     }
     function validSaveData(d) {
       let coins=d.coins; let name=d.name;
-      return d.keys().hasOnly('coins,endlessUnlocked,name,character,upgrade,skills,codex,records,lastResult,training,equipment,journey,forge,roster,expedition'.split(','))
+      return d.keys().hasOnly('coins,endlessUnlocked,name,character,upgrade,skills,codex,records,lastResult,training,equipment,journey,forge,roster,expedition,wishes'.split(','))
         && coins is int && coins >= 0 && coins <= 9007199254740991
         && d.endlessUnlocked is bool && name is string && name.size() <= 64
         && d.character in 'rookie,balance,power,speed,tank,scout,medic,duelist,tide,falcon,bastion,spark,frost,storm,thorn,echo,solar,lunar,tempest,phoenix,void,astral'.split(',')
         && validCoreCounts(d) && validUpgrades(d.upgrade) && validSkills(d.skills)
+        && (!('wishes' in d) || (d.wishes is string && d.wishes.size() <= 160
+          && (d.wishes == '' || d.wishes.matches('(balance|power|speed|tank):[0-7]:[0-3](,(balance|power|speed|tank):[0-7]:[0-3]){0,11}'))))
         && (!('expedition' in d) || validExpedition(d.expedition))
         && (!('roster' in d) || validRoster(d.roster))
         && (!('forge' in d) || validForge(d.forge))

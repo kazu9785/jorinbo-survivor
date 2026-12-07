@@ -21,13 +21,11 @@ const totalCoinsDisplay = document.getElementById('total-coins');
 const weaponShopCoinsDisplay = document.getElementById('weapon-shop-coins');
 const playerShopCoinsDisplay = document.getElementById('player-shop-coins');
 const skillShopCoinsDisplay = document.getElementById('skill-shop-coins');
-const waveShopCoinsDisplay = document.getElementById('wave-shop-coins');
 const gameCoinsDisplay = document.getElementById('game-coins');
 
 const weaponShopItemsContainer = document.getElementById('weapon-shop-items');
 const playerShopItemsContainer = document.getElementById('player-shop-items');
 const skillItemsContainer = document.getElementById('skill-items-container');
-const waveShopItemsContainer = document.getElementById('wave-shop-items');
 
 const waveDisplay = document.getElementById('wave-display');
 const nextWaveNum = document.getElementById('next-wave-num');
@@ -245,6 +243,7 @@ function createUpgradeIllustration(key) {
 }
 
 function resetRunUpgrades() {
+    resetCamp();
     stageRoute={kind:'normal',until:0};routeChoosing=false;
     runUpgrades = Object.fromEntries(RUN_REWARDS.map(reward => [reward.id, 0]));
     rewardChoices = [];
@@ -258,12 +257,13 @@ function updateRunUpgradeSummary() {
     const acquired = RUN_REWARDS.filter(reward => runUpgrades[reward.id] > 0)
         .map(reward => reward.name + ' ×' + runUpgrades[reward.id]);
     document.getElementById('run-upgrade-summary').textContent =
-        '今回の挑戦の強化：' + (acquired.join(' ／ ') || 'なし');
+        '今回の強化：' + ([...acquired, ...(runEvolution ? [EVOLUTIONS[runEvolution].name] : [])].join(' ／ ') || 'なし');
 }
 
 function openWaveReward() {
     if ((gameMode === 'normal' && currentWave >= NORMAL_WAVE_LIMIT) || currentWave <= lastRewardWave || rewardPending) return;
     rewardPending = true;
+    prepareCamp();
     document.body.style.cursor = 'default';
     const pool = [...RUN_REWARDS];
     for (let i = pool.length - 1; i > 0; i--) {
@@ -282,7 +282,8 @@ function openWaveReward() {
         const detail = document.createElement('span');
         detail.textContent = reward.detail;
         const level = document.createElement('small');
-        level.textContent = '獲得済み ' + (runUpgrades[reward.id] || 0) + '回';
+        const combo = !runEvolution && Object.values(EVOLUTIONS).find(e => e.needs.includes(reward.id) && e.needs.some(key => key !== reward.id && runUpgrades[key] > 0));
+        level.textContent = combo ? '組み合わせで「' + combo.name + '」' : '獲得済み ' + (runUpgrades[reward.id] || 0) + '回';
         button.appendChild(createUpgradeIllustration(reward.id));
         button.appendChild(name);
         button.appendChild(detail);
@@ -305,8 +306,7 @@ function selectWaveReward(id) {
     }
     rewardChoices = [];
     updateRunUpgradeSummary();
-    document.getElementById('reward-screen').classList.add('hidden');
-    openWaveShop();
+    finishCampChoice(id);
 }
 
 // イベント設定：3WAVEごとに必ず1種類。倍率はこのWAVE内だけ有効。
@@ -342,6 +342,7 @@ function prepareWaveEvent() {
 }
 
 function stopWaveEvent() {
+    clearEvolutionEffects();
     clearTerrain();clearFinisher();
     if(assistRun)assistRun.last=null;
     document.getElementById('challenge-hud').hidden=true;
@@ -396,7 +397,7 @@ function updateWaveEvent(now) {
         element.style.top = y + 'px';
         worldLayer.appendChild(element);
         enemyBullets.push({
-            element, x, y, vx: 0, vy: 2.5,
+            source:'弾幕地獄の落下弾', element, x, y, vx: 0, vy: 2.5,
             damage: 1, hitRadius: 6, createdAt: gameNow(), lifetime: 10000
         });
     }
@@ -415,6 +416,7 @@ function repairGameData(saved) {
     const legacyHeroes = !saved.roster;
     const repaired = saved;
     repaired.roster = repairRoster(saved.roster);
+    if ('wishes' in saved) repaired.wishes = readEquipmentWishes(saved.wishes).join(',');
     repaired.expedition = repairExpedition(saved.expedition);
     repaired.journey = repairJourney(saved.journey);
     repaired.forge = repairForge(saved.forge);
@@ -662,7 +664,7 @@ function resultText(result) {
     const character = CHARACTERS[result.character]?.name || '冒険者';
     return `${result.newBest ? '★ 自己ベスト更新！\n' : ''}${mode} ／ ${character}\n${result.reason}\n到達 WAVE：${result.wave}\n獲得コイン：${result.coins} G\n討伐数：${result.kills}体（ボス ${result.bosses}体）\n戦闘時間：${Math.floor(result.seconds / 60)}分${result.seconds % 60}秒`;
 }
-function renderRunResult(id) { document.getElementById(id).textContent = resultText(gameData.lastResult); }
+function renderRunResult(id) { document.getElementById(id).textContent = resultText(gameData.lastResult); renderDefeatActions(id,gameData.lastResult); }
 function openLastResult() {
     renderRunResult('last-result-content');
     document.getElementById('last-result-modal').classList.remove('hidden');
@@ -760,8 +762,9 @@ function saveDiagnosticFields(d) {
         return true;
     };
     const base = ['coins','endlessUnlocked','name','character','upgrade','skills'];
-    if (!keys(d, [...base,'expedition','codex','records','lastResult','training','equipment','journey','forge','roster'], base, 'data')) return errors;
+    if (!keys(d, [...base,'wishes','expedition','codex','records','lastResult','training','equipment','journey','forge','roster'], base, 'data')) return errors;
     check(Number.isSafeInteger(d.coins) && d.coins >= 0, 'data.coins');
+    if ('wishes' in d) check(typeof d.wishes==='string' && readEquipmentWishes(d.wishes).join(',')===d.wishes,'data.wishes');
     if ('expedition' in d) check(typeof d.expedition==='string' ? packExpedition(d.expedition)===d.expedition : typeof d.expedition==='object' && d.expedition!==null,'data.expedition');
     if ('forge' in d) check(validForge(d.forge),'data.forge');
     if ('journey' in d) check(validJourney(d.journey),'data.journey');
@@ -806,7 +809,7 @@ function diagnosticError(error, stage, data) {
     const fields = data ? saveDiagnosticFields(data) : [];
     const result = new Error(error.message);
     result.code = error.code;
-    result.diagnostic = 'Ver.2.2.3 / ' + stage + '\nプロジェクト: ' + (typeof firebaseConfig !== 'undefined' ? firebaseConfig.projectId : '不明') + '\nエラー: ' + (error.code || 'unknown') + '\n' + error.message + (data ? '\n保存形式: ' + (fields.length ? fields.slice(0,12).join(', ') : '基本項目の不一致なし（サーバー側判定の確認が必要）') : '');
+    result.diagnostic = 'Ver.2.3.0 / ' + stage + '\nプロジェクト: ' + (typeof firebaseConfig !== 'undefined' ? firebaseConfig.projectId : '不明') + '\nエラー: ' + (error.code || 'unknown') + '\n' + error.message + (data ? '\n保存形式: ' + (fields.length ? fields.slice(0,12).join(', ') : '基本項目の不一致なし（サーバー側判定の確認が必要）') : '');
     result.message = result.diagnostic;
     return result;
 }
@@ -859,6 +862,7 @@ async function loadCloudData(user) {
     cloudReady = true;
     updateCoinDisplays();
     updateCharacterDisplay();
+    if (document.getElementById('equipment-dialog').open) renderEquipment();
     cloudStatus('クラウド同期済み');
 }
 function scheduleCloudSave() {
@@ -991,7 +995,6 @@ function updateCoinDisplays() {
     if(weaponShopCoinsDisplay) weaponShopCoinsDisplay.textContent = gameData.coins;
     if(playerShopCoinsDisplay) playerShopCoinsDisplay.textContent = gameData.coins;
     if(skillShopCoinsDisplay) skillShopCoinsDisplay.textContent = gameData.coins;
-    if(waveShopCoinsDisplay) waveShopCoinsDisplay.textContent = gameData.coins;
 }
 
 // ■■■ ログイン・共有ランキング ■■■
@@ -1704,6 +1707,7 @@ async function startNewRun(mode = 'normal', hero=gameData.character) {
     sessionCoins = 0;
     beginRunRecord();
     resetRunUpgrades();
+    runDifficulty = measureRunDifficulty();
     lastWaveEvent = null;
     waveResultSaved = false;
     lastBombTime = -30000;
@@ -1760,6 +1764,7 @@ btnRetry.addEventListener('click', async () => {
     sessionCoins = 0;
     beginRunRecord();
     resetRunUpgrades();
+    runDifficulty = measureRunDifficulty();
     lastWaveEvent = null;
     waveResultSaved = false;
     lastBombTime = -30000;
@@ -1791,7 +1796,7 @@ btnReturnHome.addEventListener('click', returnToHomeAfterBattle);
 btnClearHome.addEventListener('click', returnToHomeAfterBattle);
 
 btnNextWave.addEventListener('click', () => {
-    if (rewardPending || lastRewardWave !== currentWave || waveShopScreen.classList.contains('hidden')) return;
+    if (btnNextWave.disabled || evolutionPending || rewardPending || lastRewardWave !== currentWave || waveShopScreen.classList.contains('hidden')) return;
     waveShopScreen.classList.add('hidden');
     gameScreen.classList.remove('hidden');
     document.body.style.cursor = 'none';
@@ -1935,22 +1940,6 @@ function openSkillShop() {
     renderSkillItems();
 }
 
-function openWaveShop() {
-    gameScreen.classList.add('hidden');
-    document.body.style.cursor = 'default';
-    waveShopScreen.classList.remove('hidden');
-    nextWaveNum.textContent = currentWave + 1;
-    updateCoinDisplays();
-    
-    waveShopItemsContainer.innerHTML = '';
-    createShopItem(waveShopItemsContainer, "連射速度", "発射間隔短縮", "fireRate", "wave");
-    createShopItem(waveShopItemsContainer, "攻撃力", "威力アップ", "damage", "wave");
-    createShopItem(waveShopItemsContainer, "同時発射数", "弾数アップ", "count", "wave");
-    createShopItem(waveShopItemsContainer, "弾サイズ", "巨大化", "bulletSize", "wave");
-    createShopItem(waveShopItemsContainer, "移動速度", "スピードアップ", "speed", "wave");
-    createShopItem(waveShopItemsContainer, "最大体力", "HP上限アップ", "maxHp", "wave");
-}
-
 function createShopItem(container, name, desc, key, shopType) {
     const level = gameData.upgrade[key] || 1;
     const cost = Math.floor(1 + (level * level * 2));
@@ -1966,7 +1955,7 @@ function createShopItem(container, name, desc, key, shopType) {
             </div>
         </div>
         <div class="upgrade-card-body">
-            <p class="upgrade-comparison">${upgradeComparison(key, shopType === 'wave')}</p>
+            <p class="upgrade-comparison">${upgradeComparison(key, false)}</p>
             <div class="upgrade-card-actions">
                 <button class="buy-btn" id="buy-${key}-${shopType}">強化 (${cost}G)</button>
                 <button class="item-reset-btn" id="reset-${key}-${shopType}">Lvリセット</button>
@@ -1990,7 +1979,6 @@ function createShopItem(container, name, desc, key, shopType) {
             
             if(shopType === 'weapon') renderWeaponItems(container);
             else if(shopType === 'player') renderPlayerItems(container);
-            else openWaveShop();
             
             if(key === 'maxHp') {
                 playerMaxHp = getPlayerMaxHp();
@@ -2020,7 +2008,6 @@ function createShopItem(container, name, desc, key, shopType) {
                 
                 if(shopType === 'weapon') renderWeaponItems(container);
                 else if(shopType === 'player') renderPlayerItems(container);
-                else openWaveShop();
 
                 if(key === 'maxHp') {
                     playerMaxHp = getPlayerMaxHp();
@@ -2171,6 +2158,7 @@ function simulateCombatStep() {
     }
     groundPlayerStep(oldPlayerX,oldPlayerY);
     clampPlayerPosition();
+    updateEvolution(oldPlayerX,oldPlayerY);
     updateTrainingCombat(oldPlayerX, oldPlayerY);
     heroUpdateMotion(oldPlayerX,oldPlayerY);
     player.style.left = playerX + 'px';
@@ -2573,7 +2561,6 @@ function spawnEnemy(type) {
         else el.style.backgroundImage = `url('${bossImages[imgIndex]}?v=dragons-1')`;
         hp = gameMode==='rush' ? Math.round((34+18*expeditionRun.wins)*info.hp) : Math.round((50 + currentWave * 30) * info.hp * stageStats().hp);
         speed = info.speed * stageStats().speed;
-        bossMaxHp = hp;
         coinDrop = info.reward + Math.floor(currentWave * 1.5);
         jumpOffset = 0;
     }
@@ -2588,7 +2575,9 @@ function spawnEnemy(type) {
     }
 
     if (currentWaveEvent === 'rage') speed *= 1.3;
+    hp = battleEnemyHp(hp);
     const isBoss = type === 'boss';
+    if (isBoss) bossMaxHp = hp;
     const worldNode = isBoss ? el : document.createElement('div');
     const meter = isBoss ? bossHpMeter : createEnemyHpMeter(archetype?.name || (type === 'treasure' ? '黄金スライム' : '敵'));
     const enemy = {
@@ -2637,7 +2626,7 @@ function enemyFireBullet(enemy) {
     const vx = Math.cos(angle) * 5;
     const vy = Math.sin(angle) * 5;
 
-    enemyBullets.push({ element: el, x: enemy.x, y: enemy.y, vx: vx, vy: vy, hitRadius:6, damage: Math.ceil(2 * stageStats().damage) * (1 + ((enemy.strengthTier || 1)-1)*.2) });
+    enemyBullets.push({ element: el, x: enemy.x, y: enemy.y, vx: vx, vy: vy, source:enemyShotLabel(enemy,'aim'), hitRadius:6, damage: Math.ceil(2 * stageStats().damage) * (1 + ((enemy.strengthTier || 1)-1)*.2) });
 }
 
 function golemFireBullet(enemy) {
@@ -2656,15 +2645,15 @@ function golemFireBullet(enemy) {
     const vx = Math.cos(angle) * 4;
     const vy = Math.sin(angle) * 4;
 
-    enemyBullets.push({ element: el, x: enemy.x, y: enemy.y, vx: vx, vy: vy, hitRadius:30, damage: Math.ceil(3 * stageStats().damage) * (1 + ((enemy.strengthTier || 1)-1)*.2) });
+    enemyBullets.push({ element: el, x: enemy.x, y: enemy.y, vx: vx, vy: vy, source:enemyShotLabel(enemy,'heavy'), hitRadius:30, damage: Math.ceil(3 * stageStats().damage) * (1 + ((enemy.strengthTier || 1)-1)*.2) });
 }
 
 // ■■■ ボスのランダム攻撃 ■■■
 function getBossAttackStats(boss) {
     const info = getBossType(boss);
     return {
-        speed: Math.min(6.2, 3.5 + currentWave * 0.13) * (boss?.bossPhase === 2 ? 1.15 : 1) * info.bulletSpeed,
-        damage: Math.ceil((2 + (currentWave - 1) * .105) * info.damage * routeMultipliers().damage)
+        speed: Math.min(6.2, 3.5 + bossAttackWave(boss) * 0.13) * (boss?.bossPhase === 2 ? 1.15 : 1) * info.bulletSpeed,
+        damage: Math.ceil((2 + (bossAttackWave(boss) - 1) * .105) * info.damage * routeMultipliers().damage)
     };
 }
 
@@ -2679,10 +2668,15 @@ function clearBossAttackTimers() {
 }
 
 function scheduleBossAttack(boss, callback, delay) {
+    if (boss.rehearsal) { boss.rehearsal.schedule(callback,delay); return; }
+    const source = boss.attackSource;
     const phase = boss.bossPhase;
     const timerId = gameSetTimeout(() => {
         bossAttackTimers = bossAttackTimers.filter(id => id !== timerId);
-        if (isBossAlive(boss) && boss.bossPhase === phase && gameNow() >= boss.transformingUntil) callback();
+        if (isBossAlive(boss) && boss.bossPhase === phase && gameNow() >= boss.transformingUntil) {
+            const previous = boss.attackSource; boss.attackSource = source;
+            try { callback(); } finally { boss.attackSource = previous; }
+        }
     }, delay);
     bossAttackTimers.push(timerId);
 }
@@ -2696,6 +2690,7 @@ function showBossAttackName(name) {
 }
 
 function createBossBullet(boss, angle, speed, damage, options = {}) {
+    if (boss.rehearsal) { boss.rehearsal.shoot(angle,speed,options); return; }
     if (enemyBullets.length >= 200) return;
     if (!isBossAlive(boss) || gameNow() < boss.transformingUntil) return;
 
@@ -2712,6 +2707,7 @@ function createBossBullet(boss, angle, speed, damage, options = {}) {
 
     enemyBullets.push({
         element: el,
+        source: boss.attackSource || battleEnemyName(boss)+'の弾',
         x: boss.x,
         y: boss.y,
         vx: Math.cos(angle) * speed,
@@ -2727,8 +2723,8 @@ function createBossBullet(boss, angle, speed, damage, options = {}) {
 // 1. プレイヤー方向を中心に広げる扇状攻撃
 function bossAttackFan(boss) {
     const stats = getBossAttackStats(boss);
-    const baseAngle = (boss.telegraphAngle ?? Math.atan2(playerY - boss.y, playerX - boss.x));
-    const count = Math.min(13, 7 + Math.floor(currentWave / 3));
+    const baseAngle = (boss.telegraphAngle ?? bossAimAngle(boss));
+    const count = Math.min(13, 7 + Math.floor(bossAttackWave(boss) / 3));
     const spread = 1.45;
 
     for (let i = 0; i < count; i++) {
@@ -2743,7 +2739,7 @@ function bossAttackFan(boss) {
 // 2. ボスを中心に360度へ放つ円形攻撃
 function bossAttackCircle(boss) {
     const stats = getBossAttackStats(boss);
-    const count = Math.min(24, 12 + Math.floor(currentWave / 2));
+    const count = Math.min(24, 12 + Math.floor(bossAttackWave(boss) / 2));
     const startAngle = Math.random() * Math.PI * 2;
 
     for (let i = 0; i < count; i++) {
@@ -2758,8 +2754,8 @@ function bossAttackCircle(boss) {
 // 3. 時間差で角度を回しながら撃つ二重らせん攻撃
 function bossAttackSpiral(boss) {
     const stats = getBossAttackStats(boss);
-    const steps = Math.min(18, 10 + Math.floor(currentWave / 2));
-    const stepDelay = Math.max(70, 115 - currentWave * 2);
+    const steps = Math.min(18, 10 + Math.floor(bossAttackWave(boss) / 2));
+    const stepDelay = Math.max(70, 115 - bossAttackWave(boss) * 2);
     const startAngle = Math.random() * Math.PI * 2;
 
     for (let i = 0; i < steps; i++) {
@@ -2782,7 +2778,7 @@ function bossAttackSpiral(boss) {
 // 4. 発射するたびに向きが変わる回転十字攻撃
 function bossAttackRotatingCross(boss) {
     const stats = getBossAttackStats(boss);
-    const volleys = currentWave >= 10 ? 4 : 3;
+    const volleys = bossAttackWave(boss) >= 10 ? 4 : 3;
     const startAngle = Math.random() * Math.PI * 2;
 
     for (let volley = 0; volley < volleys; volley++) {
@@ -2804,7 +2800,7 @@ function bossAttackTripleAim(boss) {
 
     for (let volley = 0; volley < 3; volley++) {
         scheduleBossAttack(boss, () => {
-            const baseAngle = (boss.telegraphAngle ?? Math.atan2(playerY - boss.y, playerX - boss.x));
+            const baseAngle = (boss.telegraphAngle ?? bossAimAngle(boss));
             [-0.16, 0, 0.16].forEach(offset => {
                 createBossBullet(boss, baseAngle + offset, stats.speed * 1.15, stats.damage, {
                     className: 'boss-fire-aim',
@@ -2855,7 +2851,7 @@ function beginBossSecondPhase(boss) {
 
 function bossAttackDoubleCircle(boss) {
     const stats = getBossAttackStats(boss);
-    const count = Math.min(24, 12 + Math.floor(currentWave / 2));
+    const count = Math.min(24, 12 + Math.floor(bossAttackWave(boss) / 2));
     const start = Math.random() * Math.PI * 2;
     for (let volley = 0; volley < 2; volley++) {
         scheduleBossAttack(boss, () => {
@@ -2870,7 +2866,7 @@ function bossAttackDoubleCircle(boss) {
 function bossAttackAwakenedSpiral(boss) {
     const stats = getBossAttackStats(boss);
     const start = Math.random() * Math.PI * 2;
-    const steps = Math.min(18, 10 + Math.floor(currentWave / 2));
+    const steps = Math.min(18, 10 + Math.floor(bossAttackWave(boss) / 2));
     for (let i = 0; i < steps; i++) {
         scheduleBossAttack(boss, () => {
             for (let arm = 0; arm < 3; arm++) {
@@ -2884,7 +2880,7 @@ function bossAttackAwakenedSpiral(boss) {
 // 属性専用攻撃。時間差発射は既存のタイマー管理で中断できる。
 function bossAttackFlameBreath(boss) {
     const stats = getBossAttackStats(boss);
-    const angle = (boss.telegraphAngle ?? Math.atan2(playerY - boss.y, playerX - boss.x));
+    const angle = (boss.telegraphAngle ?? bossAimAngle(boss));
     const volleys = boss.bossPhase === 2 ? 5 : 3;
     for (let i = 0; i < volleys; i++) scheduleBossAttack(boss, () => {
         for (let j = -2; j <= 2; j++) createBossBullet(boss, angle + j * 0.15,
@@ -2894,7 +2890,7 @@ function bossAttackFlameBreath(boss) {
 function bossAttackIceLances(boss) {
     const stats = getBossAttackStats(boss);
     // 初弾の狙いを固定。弾の間に逃げ道を残す。
-    const angle = (boss.telegraphAngle ?? Math.atan2(playerY - boss.y, playerX - boss.x));
+    const angle = (boss.telegraphAngle ?? bossAimAngle(boss));
     const volleys = boss.bossPhase === 2 ? 4 : 2;
     for (let i = 0; i < volleys; i++) scheduleBossAttack(boss, () => {
         [-0.42, 0, 0.42].forEach(offset => createBossBullet(boss, angle + offset,
@@ -2935,13 +2931,14 @@ function getBossPatterns(boss) {
             ['cross', '回転暗黒弾', bossAttackRotatingCross], ['circle', '暗黒リング', circle], ['fan', '闇刃拡散', bossAttackFan]
         ]
     };
-    return pools[getBossType(boss).id].slice(0, currentWave >= 3 ? 5 : 4)
+    return pools[getBossType(boss).id].slice(0, bossAttackWave(boss) >= 3 ? 5 : 4)
         .map(([id, name, run]) => ({ id, name: (phase2 ? '覚醒・' : '') + name, run }));
 }
 function bossFireAttack(boss) {
     if (!isBossAlive(boss) || gameNow() < boss.transformingUntil || gameNow() < (boss.warningUntil || 0)) return;
     const patterns = getBossPatterns(boss).filter(pattern => pattern.id !== boss.lastBossPattern);
     const selected = patterns[Math.floor(Math.random() * patterns.length)];
+    boss.attackSource = battleEnemyName(boss)+'の'+selected.name;
     boss.lastBossPattern = selected.id;
     showBossAttackName(selected.name);
     // 一発ごとではなく攻撃パターンの開始時に鳴らす。
@@ -3014,9 +3011,10 @@ function updateEnemyBullets(oldPlayerX=playerX,oldPlayerY=playerY,limit=enemyBul
         const expired=b.createdAt!=null && now-b.createdAt>b.lifetime;
         const hit=!expired&&hitDisk(hero.pose,x0-oldPlayerX-hero.x,y0-oldPlayerY-hero.y,
                                    b.x-playerX-hero.x,b.y-playerY-hero.y,b.hitRadius??6);
-        if(hit||expired||b.x < -80||b.x>getArenaSize().width+80||b.y < -80||b.y>getArenaSize().height+80){
+        const blocked = !expired && wardBlocks(b,hit);
+        if(blocked||hit||expired||b.x < -80||b.x>getArenaSize().width+80||b.y < -80||b.y>getArenaSize().height+80){
             b.element.remove();enemyBullets.splice(i,1);
-            if(hit)takePlayerDamage(b.damage);
+            if(hit && !blocked)takePlayerDamage(b.damage,b.source);
         }
     }
 }
@@ -3109,13 +3107,14 @@ function applyEnemyContacts(oldPlayerX=playerX,oldPlayerY=playerY){
                     hitEnemyPose(e),e.hitPrevX??e.x,e.hitPrevY??e.y,e.x,e.y,true);
         if(t===Infinity)continue;
         lastDamageTime=now;
-        takePlayerDamage(Math.ceil(stageStats().damage*(e.archetype?.damage||(e.type==='rusher'?2:e.type==='boss'?getBossType(e).damage:1)))*(e.type==='boss'?1:1+((e.strengthTier||1)-1)*.2));
+        takePlayerDamage(Math.ceil(stageStats().damage*(e.archetype?.damage||(e.type==='rusher'?2:e.type==='boss'?getBossType(e).damage:1)))*(e.type==='boss'?1:1+((e.strengthTier||1)-1)*.2), battleEnemyName(e)+'の接触');
         break;
     }
 }
 
-function takePlayerDamage(dmg) {
+function takePlayerDamage(dmg, source = '敵の攻撃', scalesWithEnemy = true) {
     if (isGameOver || !waveEventActive) return;
+    if (scalesWithEnemy) dmg *= runDifficulty.attack;
     if (currentWaveEvent === 'rage') dmg = Math.ceil(dmg * 1.5);
     dmg*=1-(getSelectedCharacter().guard || (heroFamily()==='tank' ? .1 : 0));
     dmg = assistIncoming(dmg);
@@ -3123,6 +3122,7 @@ function takePlayerDamage(dmg) {
     if (dmg <= 0) { playSound("guard", .3); updateHpDisplay(); return; }
     dmg = trainingIncomingDamage(dmg);
     if (dmg <= 0) { playSound("guard", .3); updateHpDisplay(); return; }
+    if (runRecord) runRecord.lastHit = source;
     playerCurrentHp = Math.max(0, Math.round((playerCurrentHp - dmg) * 1000) / 1000);
     updateHpDisplay();
     heroHurtUntil=gameNow()+220;
@@ -3291,6 +3291,7 @@ function gameClear() {
 }
 
 function gameOver(reason) {
+    reason = describeDefeat(reason);
     if(challengeMode(gameMode)){endChallenge(false,reason);return;}
     finalizeRun(reason || 'HPがなくなった');
     renderRunResult('result-details');
@@ -3361,6 +3362,13 @@ for (const key of ['side','size','sensitivity']) document.getElementById('contro
     try { localStorage.setItem('jorinbo-controls-v1', JSON.stringify(controlSettings)); } catch (_) {}
 });
 applyControlSettings();
+const clearShotsControl = document.getElementById('control-clear-shots');
+try { clearShotsControl.checked = localStorage.getItem('jorinbo-clear-shots') === '1'; } catch (_) {}
+document.body.classList.toggle('clear-enemy-shots',clearShotsControl.checked);
+clearShotsControl.onchange = () => {
+    document.body.classList.toggle('clear-enemy-shots',clearShotsControl.checked);
+    try { localStorage.setItem('jorinbo-clear-shots',clearShotsControl.checked ? '1' : '0'); } catch (_) {}
+};
 function readCheckpoint() {
     try {
         const c = JSON.parse(localStorage.getItem(getSaveKey() + '_checkpoint') || 'null');
@@ -3374,21 +3382,21 @@ function updateContinueButton() {
     if (c) button.textContent = `WAVE ${c.wave + 1}から再開（${CHARACTERS[c.character].name}）`;
 }
 document.getElementById('btn-suspend-run').addEventListener('click', async () => {
-    if (waveShopScreen.classList.contains('hidden') || rewardPending || lastRewardWave !== currentWave) return;
+    if (waveShopScreen.classList.contains('hidden') || evolutionPending || rewardPending || lastRewardWave !== currentWave) return;
     if (!rankedAdventure(gameMode)) { alert('中断保存は通常・エンドレスで使えます。'); return; }
-    const button = document.getElementById('btn-suspend-run'); button.disabled = true;
+    const button = document.getElementById('btn-suspend-run'); if (button.disabled) return; button.disabled = btnNextWave.disabled = true;
     try {
         saveData();
         await flushCloudSave();
         if (cloudConflict) throw new Error('同期が必要です。ホームで同期してください。');
         const c = { version:1, mode:gameMode, wave:currentWave, character:gameData.character,
-            partner:assistCheckpoint(), hp:playerCurrentHp, upgrades:{...runUpgrades}, coins:sessionCoins, record:{...runRecord},
+            difficulty:{...runDifficulty}, evolution:runEvolution, partner:assistCheckpoint(), hp:playerCurrentHp, upgrades:{...runUpgrades}, coins:sessionCoins, record:{...runRecord},
             cooldown:Math.max(0,getSkillCooldown()-(gameNow()-lastBombTime)), lastEvent:lastWaveEvent, training:trainingCheckpoint(), equipment:equipmentCheckpoint(), stageRoute:{...stageRoute} };
         localStorage.setItem(getSaveKey() + '_checkpoint', JSON.stringify(c));
         stopWaveEvent(); waveShopScreen.classList.add('hidden'); gameScreen.classList.add('hidden');
         showHomeScreen();
     } catch (error) { alert('中断保存できませんでした。画面を閉じずに再試行してください。\n' + error.message); }
-    finally { button.disabled = false; }
+    finally { button.disabled = btnNextWave.disabled = false; }
 });
 document.getElementById('btn-continue-run').addEventListener('click', () => {
     const c = readCheckpoint();
@@ -3399,9 +3407,12 @@ document.getElementById('btn-continue-run').addEventListener('click', () => {
     catch (_) { alert('中断データを更新できません。再試行してください。'); return; }
     gameData.character = c.character; gameMode = c.mode; currentWave = c.wave + 1;
     expeditionStart(c.mode,c.character,c.partner);
-    resetRunUpgrades(); if(c.stageRoute&&['safe','risk'].includes(c.stageRoute.kind)&&Number.isInteger(c.stageRoute.until)&&c.stageRoute.until>=currentWave&&c.stageRoute.until<=currentWave+9)stageRoute=c.stageRoute; runUpgrades = c.upgrades; lastRewardWave = c.wave;
+    resetRunUpgrades(); if(c.stageRoute&&['safe','risk'].includes(c.stageRoute.kind)&&Number.isInteger(c.stageRoute.until)&&c.stageRoute.until>=currentWave&&c.stageRoute.until<=currentWave+9)stageRoute=c.stageRoute; lastRewardWave = c.wave;
     equipmentStartRun(c.equipment);
     restoreTrainingCheckpoint(c.training);
+    runDifficulty = restoreRunDifficulty(c.difficulty);
+    runUpgrades = c.upgrades;
+    if (Object.hasOwn(EVOLUTIONS,c.evolution)) runEvolution = c.evolution;
     runRecord = c.record; combatSegmentStart = null; sessionCoins = c.coins;
     lastWaveEvent = c.lastEvent; waveResultSaved = false;
     lastBombTime = gameNow() - getSkillCooldown() + Math.min(getSkillCooldown(),c.cooldown);

@@ -66,7 +66,7 @@ function tickTerrain(now) {
             const healing=info.kind==='heal',inside=(x,y)=>Math.hypot(x-z.x,y-z.y)<=z.radius;
             if(inside(playerX,playerY)){
                 if(healing){playerCurrentHp=Math.min(playerMaxHp,playerCurrentHp+Math.max(1,Math.ceil(playerMaxHp*.1)));updateHpDisplay();}
-                else takePlayerDamage(Math.max(1,Math.ceil(playerMaxHp*.12)));
+                else takePlayerDamage(Math.max(1,Math.ceil(playerMaxHp*.12)), '地形・'+info.name, false);
             }
             if(isGameOver||!waveEventActive)return;
             worldBurst(z.x,z.y,info.color,true);

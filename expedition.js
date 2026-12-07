@@ -159,7 +159,7 @@ function trialSpawnGroup() {
         e.y=Math.max(38,Math.min(w.height-38,center.y+Math.sin(bearing)*radius));
         e.hitPrevX=e.x;e.hitPrevY=e.y;
         e.speed=kind==='defend'?.95:kind==='chain'?.35:.75;
-        e.hp=e.maxHp=kind==='defend'?4:line?3:2;
+        e.hp=e.maxHp=battleEnemyHp(kind==='defend'?4:line?3:2);
         e.lastAttackTime=gameNow()+999999;positionEnemy(e);renderHealthMeter(e,e.hp,e.maxHp);
     }
     enemySpatialVersion++;
@@ -227,6 +227,7 @@ function endChallenge(success,reason) {
     const dialog=document.getElementById('challenge-result');
     document.getElementById('challenge-result-title').textContent=success?'挑戦クリア！':'挑戦終了';
     document.getElementById('challenge-result-body').textContent=message;
+    renderDefeatActions('challenge-result-body',success ? null : {reason,wave:currentWave});
     if(!dialog.open)dialog.showModal();
 }
 function challengeReturn(retry) {

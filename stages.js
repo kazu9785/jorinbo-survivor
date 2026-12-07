@@ -111,7 +111,7 @@ function stageEnemyBullet(e, angle, speed = 3.6) {
     const element=document.createElement('div');
     element.classList.add('enemy-bullet','stage-enemy-bullet','stage-bullet-tier-'+e.strengthTier);
     element.style.left=e.x+'px';element.style.top=e.y+'px';worldLayer.appendChild(element);
-    enemyBullets.push({element,x:e.x,y:e.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
+    enemyBullets.push({source:enemyShotLabel(e,e.archetype.shot),element,x:e.x,y:e.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
         damage:Math.ceil(stageStats().damage*e.archetype.damage*(1+(e.strengthTier-1)*.2)),
         hitRadius:6,createdAt:gameNow(),lifetime:6000});
 }
@@ -146,7 +146,7 @@ function stageMoveEnemy(e, now) {
 function stageBossSignature(boss) {
     const stats=getBossAttackStats(boss),id=getBossType(boss).id;
     if(getBossType(boss).atlas>=5){newBossSignature(boss);return;}
-    const phase=boss.bossPhase===2,base=boss.telegraphAngle??Math.atan2(playerY-boss.y,playerX-boss.x);
+    const phase=boss.bossPhase===2,base=boss.telegraphAngle??bossAimAngle(boss);
     const emit=(angle,speed=1,curve=0,size=18)=>createBossBullet(boss,angle,stats.speed*speed,stats.damage,{size,curve,lifetime:6000});
     if(id==='thunder') for(let j=0;j<(phase?5:3);j++)scheduleBossAttack(boss,()=>[-.24,0,.24].forEach(o=>emit(base+o,1.1+j*.025)),j*180);
     if(id==='sand') for(let j=0;j<(phase?3:2);j++)scheduleBossAttack(boss,()=>{
@@ -181,7 +181,7 @@ function stageBossPatterns(boss) {
 
 function newBossSignature(boss){
  const info=getBossType(boss),stats=getBossAttackStats(boss),phase=boss.bossPhase===2;
- const base=boss.telegraphAngle??Math.atan2(playerY-boss.y,playerX-boss.x);
+ const base=boss.telegraphAngle??bossAimAngle(boss);
  const shot=(a,speed=1,curve=0,size=18)=>createBossBullet(boss,a,stats.speed*speed,stats.damage,{size,curve,lifetime:6000});
  const volley=(delay,fn)=>scheduleBossAttack(boss,fn,delay);
  if(info.id==='oni')for(let j=0;j<(phase?4:2);j++)volley(j*300,()=>[-.65,-.32,0,.32,.65].forEach(o=>shot(base+o+j*.08,.85,0,24)));

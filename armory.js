@@ -1,3 +1,15 @@
+let armoryHero = 'rookie';
+function syncArmoryRoster() {
+    const select = document.getElementById('equipment-character');
+    const owned = HERO_IDS.filter(heroOwned);
+    if (!owned.includes(armoryHero)) armoryHero = owned.includes(gameData.character) ? gameData.character : owned[0] || 'rookie';
+    if (select.dataset.roster !== owned.join(',')) {
+        select.replaceChildren(...owned.map(id => new Option(CHARACTERS[id].name,id)));
+        select.dataset.roster = owned.join(',');
+    }
+    select.value = armoryHero;
+    equipmentViewedCharacter = heroEquipmentCharacter(armoryHero);
+}
 let armoryView='equip',armorySlot=0;
 const SLOT_SIGILS=['⚔','♜','⛨','➟'];
 function changeArmoryView(view) {
@@ -35,7 +47,7 @@ function renderArmorySlots() {
     $('armory-sales').hidden=armoryView!=='box';
     $('equipment-filter-character').parentElement.hidden=armoryView!=='box';
     $('equipment-filter-slot').parentElement.hidden=armoryView!=='box';
-    const familyHero=heroEquipmentCharacter()===equipmentViewedCharacter?gameData.character:equipmentViewedCharacter;
+    const familyHero=armoryHero;
     $('armory-portrait').replaceChildren(previewHero(familyHero));
     $('armory-family-caption').textContent=CHARACTERS[familyHero].name+' ・ '+CHARACTERS[equipmentViewedCharacter].name+'系の共通装備';
     const loadout=$('equipment-loadout');loadout.replaceChildren();

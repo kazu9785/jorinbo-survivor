@@ -171,6 +171,7 @@ function revealSummonItem(entry){
     element.setAttribute('aria-label',oathResultName(item)+'　'+(item.kind==='hero'?oathResultNote(item):'獲得'));
     element.title=oathResultName(item);
     if(!gachaPresentation?.preview){
+        addWishBadge(element,item);
         element.setAttribute('role','button');element.tabIndex=0;
         element.addEventListener('click',()=>oathDetails(item));
         element.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();oathDetails(item);}});
@@ -260,7 +261,7 @@ function renderGachaCards(results,animated=false){
         card.style.setProperty('--rarity',oathResultColor(item));card.style.animationDelay=(index*.08)+'s';
         const tag=document.createElement('strong');tag.textContent=item.kind==='hero'?'仲間・'+OATH_TIERS[item.grade-1].name:EQ_GRADES[item.grade-1];card.appendChild(tag);
         card.appendChild(oathResultIcon(item));appendEqText(card,oathResultName(item));
-        appendEqText(card,oathResultNote(item),'equipment-affixes');if(!gachaPresentation?.preview)eqButton(card,item.kind==='hero'?'キャラ詳細':'詳細・ロック',false,()=>oathDetails(item));area.appendChild(card);
+        appendEqText(card,oathResultNote(item),'equipment-affixes');if(!gachaPresentation?.preview)addWishBadge(card,item);if(!gachaPresentation?.preview)eqButton(card,item.kind==='hero'?'キャラ詳細':'詳細・ロック',false,()=>oathDetails(item));area.appendChild(card);
     });
 }
 function revealGachaResults(){

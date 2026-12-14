@@ -130,7 +130,7 @@ function equipmentDrop(e){
  if(Math.random()>=Math.min(1,(chance+equipmentStats().drop)*routeMultipliers().drops))return false;
  gameData.equipment.crystals=Math.min(1000000000,gameData.equipment.crystals+count);
  const el=document.createElement('div');el.className='crystal-drop world-transient';el.style.left=e.x+'px';el.style.top=e.y+'px';
- const img=document.createElement('img');img.src='summon_crystal.png';img.alt='召喚結晶';el.appendChild(img);
+ const img=document.createElement('img');img.src=battleImages.get('summon_crystal.png').src;img.alt='召喚結晶';el.appendChild(img);
  const label=document.createElement('span');label.textContent='＋'+count;el.appendChild(label);worldLayer.appendChild(el);setTimeout(()=>el.remove(),1000);updateEquipmentBalance();return true;
 }
 function updateEquipmentBalance(){document.querySelectorAll('.crystal-balance').forEach(el=>el.textContent=gameData.equipment.crystals);}

@@ -811,7 +811,7 @@ function diagnosticError(error, stage, data) {
     const fields = data ? saveDiagnosticFields(data) : [];
     const result = new Error(error.message);
     result.code = error.code;
-    result.diagnostic = 'Ver.2.3.3 / ' + stage + '\nプロジェクト: ' + (typeof firebaseConfig !== 'undefined' ? firebaseConfig.projectId : '不明') + '\nエラー: ' + (error.code || 'unknown') + '\n' + error.message + (data ? '\n保存形式: ' + (fields.length ? fields.slice(0,12).join(', ') : '基本項目の不一致なし（サーバー側判定の確認が必要）') : '');
+    result.diagnostic = 'Ver.2.3.4 / ' + stage + '\nプロジェクト: ' + (typeof firebaseConfig !== 'undefined' ? firebaseConfig.projectId : '不明') + '\nエラー: ' + (error.code || 'unknown') + '\n' + error.message + (data ? '\n保存形式: ' + (fields.length ? fields.slice(0,12).join(', ') : '基本項目の不一致なし（サーバー側判定の確認が必要）') : '');
     result.message = result.diagnostic;
     return result;
 }
@@ -1097,6 +1097,7 @@ function showAuthScreen() {
 }
 
 function showHomeScreen() {
+    battleImages.init();
     expeditionRun=null;assistRun=null;clearTerrain();clearFinisher();
     refreshAdventureHome();
     updateReleaseHistoryAccess(isDeveloper && !!auth?.currentUser);
@@ -2044,6 +2045,7 @@ function getPlayerStats() {
 
 // ■■■ ゲームループ関連 ■■■
 function startWaveSequence() {
+    battleImages.pause();
     if(challengeMode(gameMode)){launchWaveSequence();return;}
     chooseStageRoute(()=>chooseTrainingAdaptation(launchWaveSequence));
 }
@@ -2440,7 +2442,7 @@ function paintFoeTurn(enemy,key,entry) {
     enemy.turnArtKey=key;
     enemy.renderedBearing=enemy.bearing;
     const css=enemy.element.style;
-    css.backgroundImage=heroArtBackground(file);
+    css.backgroundImage=battleImages.get(file).background;
     css.backgroundSize='800% '+rows*100+'%';
     css.backgroundRepeat='no-repeat';
     css.backgroundPosition=(enemy.bearing*100/7)+'% '+(rows>1?row*100/(rows-1):0)+'%';
@@ -2462,6 +2464,11 @@ function updateFoeBearing(enemy) {
     const key=foeArtKey(enemy),entry=FOE_TURNS[key];
     if (!entry || (enemy.turnArtKey===key && enemy.renderedBearing===enemy.bearing)) return;
     const file=entry[0];
+    const art = battleImages.get(file);
+    if (art.ready) {
+        paintFoeTurn(enemy, key, entry);
+        return;
+    }
     let load=foeArtLoads.get(file);
     if (!load) {
         const image=new Image();
@@ -2475,7 +2482,7 @@ function updateFoeBearing(enemy) {
             load.waiting.clear();
         };
         image.onerror=()=>{load.failed=true;load.waiting.clear();};
-        image.src=gameAssetUrl(file+'?v='+HERO_ART_VERSION);
+        image.src=art.src;
     }
     if (load.ready) paintFoeTurn(enemy,key,entry);
     else if (!load.failed) load.waiting.add(enemy);
@@ -2834,10 +2841,12 @@ function beginBossSecondPhase(boss) {
     boss.lastBossPattern = null;
     boss.speed *= getBossType(boss).phaseSpeed;
     boss.turnArtKey=null;
-    if (getBossType(boss).atlas != null) {
+    // A loaded turn sheet contains both phases. Fetch the static pose only as a fallback.
+    updateFoeBearing(boss);
+    if (!boss.turnArtKey && getBossType(boss).atlas != null) {
         stageSetSprite(boss.element, getBossType(boss).atlas, true, 2);
         boss.renderedBossPhase=2;
-    } else {
+    } else if (!boss.turnArtKey) {
         const phaseImage = new Image();
         phaseImage.onload = () => {
             if (!isBossAlive(boss) || boss.turnArtKey===foeArtKey(boss)) return;
@@ -2847,7 +2856,6 @@ function beginBossSecondPhase(boss) {
         phaseImage.src = `boss${boss.bossImageIndex + 1}_phase2.png?v=dragons-1`;
     }
     boss.element.classList.add('boss-phase2', 'boss-phase2-' + boss.phase2Type, 'boss-transforming');
-    updateFoeBearing(boss);
     if (bossHud) bossHud.classList.add('boss-hud-phase2');
     updateBossIdentity(boss);
     showBossAttackName('覚醒中…！');

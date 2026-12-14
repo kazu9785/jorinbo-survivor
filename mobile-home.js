@@ -18,7 +18,7 @@
     const placements = [
         ['mobile-party-hero', '.home-character-panel .selected-character', '#equipped-title'],
         ['mobile-party-actions', '#btn-character', '#btn-partner'],
-        ['mobile-battle-modes', '.home-mode-grid', '.exp-home-modes'],
+        ['mobile-battle-modes', '#battle-prep', '.home-mode-grid', '.exp-home-modes'],
         ['mobile-summon-content', '#summon-menu-dialog'],
         ['mobile-gear-content', '#equipment-dialog'],
         ['mobile-growth-goal', '#home-next-goal'],
@@ -53,7 +53,7 @@
         else view.node.classList.add('hidden');
     }
     function nestedOpen() {
-        return !!document.querySelector('dialog[open]:not(#summon-menu-dialog,#equipment-dialog,#training-dialog), .account-modal:not(.hidden), .feature-modal:not(.hidden)');
+        return !!document.querySelector('dialog[open]:not(#summon-menu-dialog):not(#equipment-dialog):not(#training-dialog), .account-modal:not(.hidden), .feature-modal:not(.hidden)');
     }
     function placeAudio() {
         if (!sound) return;

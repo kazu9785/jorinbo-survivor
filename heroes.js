@@ -39,7 +39,8 @@ function heroDrawHeight(row){return [86,80,85,85][row-9] || 88;}
 function heroPaintFrame(el,frame,bob,lean,recoil,opacity){
  const atlas=HERO_MOTION_FRAMES[frame.id],box=atlas.frames[frame.row*5+frame.column];
  const height=heroDrawHeight(frame.row),scale=height/box[3];
- Object.assign(el.style,{width:box[2]*scale+'px',height:height+'px',backgroundImage:heroArtBackground(atlas.file || 'motion_'+frame.id+'.png'),backgroundSize:`${atlas.size[0]*scale}px ${atlas.size[1]*scale}px`,backgroundPosition:`${-box[0]*scale}px ${-box[1]*scale}px`,opacity:String(opacity),transformOrigin:`${box[4]}% 90%`,transform:`translate(${-box[4]}%,-100%) translate(${recoil.x}px,${30+bob+recoil.y}px) rotate(${lean}deg) scaleX(${frame.flip?-1:1})`});
+ const backgroundImage = battleImages.get(atlas.file)?.background || heroArtBackground('motion_'+frame.id+'.png');
+ Object.assign(el.style,{width:box[2]*scale+'px',height:height+'px',backgroundImage,backgroundSize:`${atlas.size[0]*scale}px ${atlas.size[1]*scale}px`,backgroundPosition:`${-box[0]*scale}px ${-box[1]*scale}px`,opacity:String(opacity),transformOrigin:`${box[4]}% 90%`,transform:`translate(${-box[4]}%,-100%) translate(${recoil.x}px,${30+bob+recoil.y}px) rotate(${lean}deg) scaleX(${frame.flip?-1:1})`});
  el.classList.toggle('hero-hurt',gameNow()<heroHurtUntil);
 }
 function heroDrawMotion(row,direction,bob=0,lean=0,recoil={x:0,y:0}){
@@ -82,7 +83,7 @@ function heroEffect(el,id,column){
  const row=HERO_IDS.indexOf(id);
  const hue=getSelectedCharacter().effectHue || 0;
  el.style.filter=hue?'hue-rotate('+hue+'deg)':'';
- el.style.backgroundImage="url('hero_effects.png')";el.style.backgroundSize='400% 500%';el.style.backgroundPosition=`${column*100/3}% ${row*25}%`;
+ el.style.backgroundImage=battleImages.get('hero_effects.png').background;el.style.backgroundSize='400% 500%';el.style.backgroundPosition=`${column*100/3}% ${row*25}%`;
 }
 function heroFx(id,column,x,y,angle=0,size=48){
  if(reducedEffects()&&column!==2)return;

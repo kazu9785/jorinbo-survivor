@@ -1,4 +1,4 @@
-// Each adventure locks its difficulty before the first wave.
+// Keep the starting strength estimate in checkpoints, before wave balancing.
 let runDifficulty = { hp: 1, attack: 1 };
 let runEvolution = '';
 let evolutionPending = false;
@@ -29,12 +29,26 @@ function measureRunDifficulty() {
     const guard = hero.guard || (heroFamily() === 'tank' ? .1 : 0);
     const effectiveHp = getPlayerMaxHp() / Math.max(.1, (1 - guard) * (1 - gear.reduction) * (1 - gear.evade));
     const defense = Math.max(1, (effectiveHp + gear.shield * .65 + gear.heal * .4) / 10);
-    // Retain a power advantage after upgrades; blunt extreme damage against glass cannons.
     return { hp: 1 + .68 * (offense - 1) + .20 * Math.log2(defense),
         attack: 1 + .56 * (defense - 1) + .05 * Math.min(6, Math.log2(offense)) };
 }
+function enemyDifficultyForWave() {
+    // Apply diminishing returns once, including when resuming an older adventure.
+    const hp = runDifficulty.hp ** 0.4;
+    const attack = runDifficulty.attack ** 0.6;
+    if (challengeMode(gameMode)) return { hp, attack };
+
+    // WAVE 1–14: leave time for the boss even with the rookie's single shot.
+    // From WAVE 15, increase both multipliers faster until the full stage curve applies.
+    const opening = Math.min(currentWave, 14) - 1;
+    const ramp = Math.max(0, currentWave - 14);
+    return {
+        hp: hp * Math.min(1, 0.15 + 0.003 * opening + 0.012 * ramp),
+        attack: attack * Math.min(1, 0.30 + 0.010 * opening + 0.018 * ramp)
+    };
+}
 function battleEnemyHp(baseHp) {
-    return Math.min(Number.MAX_SAFE_INTEGER, Math.ceil(baseHp * runDifficulty.hp));
+    return Math.min(Number.MAX_SAFE_INTEGER, Math.ceil(baseHp * enemyDifficultyForWave().hp));
 }
 function restoreRunDifficulty(value) {
     if (value && [value.hp,value.attack].every(n => Number.isFinite(n) && n >= 1)) return {hp:value.hp,attack:value.attack};

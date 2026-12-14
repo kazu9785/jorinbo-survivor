@@ -811,7 +811,7 @@ function diagnosticError(error, stage, data) {
     const fields = data ? saveDiagnosticFields(data) : [];
     const result = new Error(error.message);
     result.code = error.code;
-    result.diagnostic = 'Ver.2.3.2 / ' + stage + '\nプロジェクト: ' + (typeof firebaseConfig !== 'undefined' ? firebaseConfig.projectId : '不明') + '\nエラー: ' + (error.code || 'unknown') + '\n' + error.message + (data ? '\n保存形式: ' + (fields.length ? fields.slice(0,12).join(', ') : '基本項目の不一致なし（サーバー側判定の確認が必要）') : '');
+    result.diagnostic = 'Ver.2.3.3 / ' + stage + '\nプロジェクト: ' + (typeof firebaseConfig !== 'undefined' ? firebaseConfig.projectId : '不明') + '\nエラー: ' + (error.code || 'unknown') + '\n' + error.message + (data ? '\n保存形式: ' + (fields.length ? fields.slice(0,12).join(', ') : '基本項目の不一致なし（サーバー側判定の確認が必要）') : '');
     result.message = result.diagnostic;
     return result;
 }
@@ -3120,7 +3120,7 @@ function applyEnemyContacts(oldPlayerX=playerX,oldPlayerY=playerY){
 
 function takePlayerDamage(dmg, source = '敵の攻撃', scalesWithEnemy = true) {
     if (isGameOver || !waveEventActive) return;
-    if (scalesWithEnemy) dmg *= runDifficulty.attack;
+    if (scalesWithEnemy) dmg *= enemyDifficultyForWave().attack;
     if (currentWaveEvent === 'rage') dmg = Math.ceil(dmg * 1.5);
     dmg*=1-(getSelectedCharacter().guard || (heroFamily()==='tank' ? .1 : 0));
     dmg = assistIncoming(dmg);

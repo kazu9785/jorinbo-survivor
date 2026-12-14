@@ -13,7 +13,7 @@ try {
     }
 } catch (_) {}
 </script>
-<meta content="2.3.2" name="app-version"/>
+<meta content="2.3.3" name="app-version"/>
 <link href="manifest.webmanifest?v=2.3.2" rel="manifest"/>
 <meta content="#101827" name="theme-color"/>
 <meta content="yes" name="mobile-web-app-capable"/>
@@ -63,7 +63,7 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <p class="update-inline-status" data-update-status="" role="status"></p>
 <button data-info-dialog="overview-guide" type="button">ゲーム概要</button>
 <button data-info-dialog="play-guide" type="button">遊び方・用語ガイド</button>
-<button data-info-dialog="release-guide" hidden="" type="button"><span class="app-version">Ver.2.3.2</span> · 更新履歴</button>
+<button data-info-dialog="release-guide" hidden="" type="button"><span class="app-version">Ver.2.3.3</span> · 更新履歴</button>
 </div>
 <p aria-live="polite" class="status-message" id="auth-status"></p>
 <button class="install-game-button" type="button">ホーム画面に追加</button>
@@ -149,7 +149,7 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <p class="update-inline-status" data-update-status="" role="status"></p>
 <button data-info-dialog="overview-guide" type="button">ゲーム概要</button>
 <button data-info-dialog="play-guide" type="button">遊び方・用語ガイド</button>
-<button data-info-dialog="release-guide" hidden="" type="button"><span class="app-version">Ver.2.3.2</span> · 更新履歴</button>
+<button data-info-dialog="release-guide" hidden="" type="button"><span class="app-version">Ver.2.3.3</span> · 更新履歴</button>
 </div>
 <details class="home-settings"><summary>⚙ 設定・アカウント</summary><div class="settings-grid"><details class="control-settings"><summary>スマホ操作設定</summary>
 <label><input type="checkbox" id="control-clear-shots"/> 敵弾くっきり</label>
@@ -395,8 +395,8 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <script data-game-src="armory.js?v=2.3.2" type="application/json"></script>
 <script data-game-src="equipment-wishlist.js?v=2.3.2" type="application/json"></script>
 <script data-game-src="dodge-practice.js?v=2.3.2" type="application/json"></script>
-<script data-game-src="battle-updates.js?v=2.3.2" type="application/json"></script>
-<script data-game-src="script.js?v=2.3.2" type="application/json"></script>
+<script data-game-src="battle-updates.js?v=2.3.3" type="application/json"></script>
+<script data-game-src="script.js?v=2.3.3" type="application/json"></script>
 <dialog aria-labelledby="install-guide-title" class="persistent-panel" id="install-guide"><header class="persistent-panel-header"><h2 id="install-guide-title">ホーム画面に追加</h2><form method="dialog"><button aria-label="ホーム画面に追加を閉じる" class="persistent-close" type="submit">✕ 閉じる</button></form></header><div class="persistent-panel-content">
 
 <p id="install-guide-text"></p>
@@ -437,7 +437,7 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <dl><dt>PCの移動</dt><dd>ゲーム画面内でマウスを動かすとキャラが追いかけます。</dd><dt>PCのスキル</dt><dd>マウスの右クリック。スペースキーでは発動しません。</dd><dt>スマホの移動</dt><dd>ゲーム画面を指でドラッグ。指を動かした方向へ移動します。</dd><dt>スマホのスキル</dt><dd>「スキル発動」ボタンをタップ。ホームでボタンの左右・大きさ・移動感度を変更できます。</dd><dt>一時停止</dt><dd>一時停止ボタン、またはPCのEscキー。別画面へ移った場合も自動停止します。再開操作後、3秒のカウントダウンで再開します。</dd></dl>
 </details>
 <details><summary>コイン・強化・スキルの違い</summary>
-<p>敵とボスのHPは主に出撃時の火力、攻撃力は主に出撃時の耐久力に合わせて決まります。WAVEが進むと従来どおり敵が増え、3択で得た強化はその冒険の最後まで使えます。</p>
+<p>敵とボスはWAVE15から成長が速くなります。出撃時の火力は敵のHPに、耐久力は敵の攻撃力に影響します。冒険中の3択強化で強くなるのは自分だけです。</p>
 <dl><dt>コイン（G）</dt><dd>敵を倒すと獲得。武器・能力・スキル・キャラ育成に使います。</dd><dt>武器・能力・スキルの強化</dt><dd>通常セーブに残る強化です。次の挑戦でも使えます。</dd><dt>WAVEクリア時の3択強化</dt><dd>今回の挑戦だけ有効。新しい挑戦ではリセットされ、中断再開では引き継ぎます。</dd><dt>スキルの待ち時間</dt><dd>通常は発動後30秒。魔導士の速詠型で短縮できます。ゲージやボタンの残り秒数が目安です。</dd></dl>
 </details>
 <details><summary>キャラ別育成・解放条件と切り替え</summary>
@@ -475,7 +475,8 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 </div></dialog>
 <dialog aria-labelledby="release-guide-title" class="game-info-dialog persistent-panel" id="release-guide"><header class="persistent-panel-header"><h2 id="release-guide-title">更新履歴</h2><form method="dialog"><button aria-label="更新履歴を閉じる" class="persistent-close" type="submit">✕ 閉じる</button></form></header><div class="persistent-panel-content">
 
-<p class="guide-lead">いま開いている版：<strong class="app-version">Ver.2.3.2</strong></p>
+<p class="guide-lead">いま開いている版：<strong class="app-version">Ver.2.3.3</strong></p>
+<article><h3>Ver.2.3.3</h3><p>序盤の敵とボスのHP・攻撃力を下げ、WAVE15から成長ペースを上げました。武器や能力を強化したときの敵の強さの上がり幅も抑えました。</p></article>
 <article><h3>Ver.2.3.2</h3><p>スクロール中のキャラ画像表示を修正。「欲しい装備」で全22体から仲間を選べます。ゲーム概要の画像も更新しました。</p></article>
 <article><h3>Ver.2.3.1</h3><p>育成とキャラ選択に画像付きのボックスを追加。所持キャラから選べます。</p></article>
 <article><h3>Ver.2.3.0</h3><p>出撃時の戦力で敵の強さが変化。WAVEクリアで冒険中の強化を1つ獲得。装備画面で仲間を選べます。</p></article>

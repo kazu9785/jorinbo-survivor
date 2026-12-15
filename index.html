@@ -13,7 +13,7 @@ try {
     }
 } catch (_) {}
 </script>
-<meta content="2.3.4" name="app-version"/>
+<meta content="2.3.5" name="app-version"/>
 <link href="manifest.webmanifest?v=2.3.2" rel="manifest"/>
 <meta content="#101827" name="theme-color"/>
 <meta content="yes" name="mobile-web-app-capable"/>
@@ -21,7 +21,7 @@ try {
 <meta content="常林暴" name="apple-mobile-web-app-title"/>
 <link href="apple-touch-icon.png?v=2.3.2" rel="apple-touch-icon"/>
 <link href="icon-192.png?v=2.3.2" rel="icon" type="image/png"/>
-<link href="style.css?v=2.3.4" rel="stylesheet"/><link href="expedition.css?v=2.3.4" rel="stylesheet"/>
+<link href="style.css?v=2.3.4" rel="stylesheet"/><link href="expedition.css?v=2.3.5" rel="stylesheet"/>
 <link href="mobile-home.css?v=2.3.2" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&amp;family=Roboto:wght@700&amp;display=swap" rel="stylesheet"/>
 <script>
@@ -63,7 +63,7 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <p class="update-inline-status" data-update-status="" role="status"></p>
 <button data-info-dialog="overview-guide" type="button">ゲーム概要</button>
 <button data-info-dialog="play-guide" type="button">遊び方・用語ガイド</button>
-<button data-info-dialog="release-guide" hidden="" type="button"><span class="app-version">Ver.2.3.4</span> · 更新履歴</button>
+<button data-info-dialog="release-guide" hidden="" type="button"><span class="app-version">Ver.2.3.5</span> · 更新履歴</button>
 </div>
 <p aria-live="polite" class="status-message" id="auth-status"></p>
 <button class="install-game-button" type="button">ホーム画面に追加</button>
@@ -140,6 +140,7 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
     </button>
     <button type="button" id="btn-pause-preload" hidden>一時停止</button>
     <progress id="prep-progress" aria-label="バトル画像の読み込み" value="0" hidden></progress>
+    <details id="prep-errors" hidden><summary>読み込めなかった画像と理由</summary><ul></ul></details>
     <span id="prep-status" role="status" aria-atomic="true"></span>
 </div>
 <div class="home-mode-grid"><button class="menu-btn hidden" id="btn-continue-run">中断した挑戦を再開</button>
@@ -162,7 +163,7 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <p class="update-inline-status" data-update-status="" role="status"></p>
 <button data-info-dialog="overview-guide" type="button">ゲーム概要</button>
 <button data-info-dialog="play-guide" type="button">遊び方・用語ガイド</button>
-<button data-info-dialog="release-guide" hidden="" type="button"><span class="app-version">Ver.2.3.4</span> · 更新履歴</button>
+<button data-info-dialog="release-guide" hidden="" type="button"><span class="app-version">Ver.2.3.5</span> · 更新履歴</button>
 </div>
 <details class="home-settings"><summary>⚙ 設定・アカウント</summary><div class="settings-grid"><details class="control-settings"><summary>スマホ操作設定</summary>
 <label><input type="checkbox" id="control-clear-shots"/> 敵弾くっきり</label>
@@ -403,7 +404,7 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 <script data-game-src="heroes.js?v=2.3.4" type="application/json"></script>
 <script data-game-src="hero-box.js?v=2.3.2" type="application/json"></script>
 <script data-game-src="skill-effects.js?v=2.3.4" type="application/json"></script>
-<script data-game-src="battle-images.js?v=2.3.4" type="application/json"></script>
+<script data-game-src="battle-images.js?v=2.3.5" type="application/json"></script>
 <script data-game-src="expedition.js?v=2.3.2" type="application/json"></script>
 <script data-game-src="terrain.js?v=2.3.2" type="application/json"></script>
 <script data-game-src="armory.js?v=2.3.2" type="application/json"></script>
@@ -422,6 +423,7 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 
 <p class="guide-lead">迫ってくる敵を避け、ボスを倒してWAVE100クリアを目指そう！</p>
 <details><summary>初回・更新後に画像の表示が遅いとき</summary><p>「戦闘開始」の上にある「バトル画像を先に読み込む」を押すと、キャラの動き・敵・ボス・背景・スキルの画像を準備します。初回は全体で約34 MB。Wi-Fiでの読み込みがおすすめです。</p><p>「準備完了」が出たら出撃しよう！ 途中で出撃した場合は、ホームに戻って残りから再開できます。保存に対応した端末では、次回も同じバージョンの画像を使えます。</p></details>
+<details><summary>残りの画像が読み込めないとき</summary><p>ボタンに失敗した画像名と理由が出ます。複数あるときは「読み込めなかった画像と理由」を開いてね。通信の中断や時間切れなら「再試行」で残りだけ取り直せます。</p><p>「公開先に画像がありません」と出たら、表示されたファイル名をゲームの管理者に伝えてね。画像の先読み中でも出撃できます。</p></details>
 <div class="pop-guide-grid">
 <article class="pop-card"><span class="pop-icon">🎯</span><h3>攻撃はおまかせ！</h3><p>敵や弾をかわして<br/>ボスを倒そう</p></article>
 <article class="pop-card"><span class="pop-icon">🖱️</span><h3>PCで遊ぶ</h3><p>マウスで移動<br/>右クリックでスキル</p></article>
@@ -490,7 +492,8 @@ document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
 </div></dialog>
 <dialog aria-labelledby="release-guide-title" class="game-info-dialog persistent-panel" id="release-guide"><header class="persistent-panel-header"><h2 id="release-guide-title">更新履歴</h2><form method="dialog"><button aria-label="更新履歴を閉じる" class="persistent-close" type="submit">✕ 閉じる</button></form></header><div class="persistent-panel-content">
 
-<p class="guide-lead">いま開いている版：<strong class="app-version">Ver.2.3.4</strong></p>
+<p class="guide-lead">いま開いている版：<strong class="app-version">Ver.2.3.5</strong></p>
+<article><h3>Ver.2.3.5</h3><p>読み込めなかったバトル画像の名前と理由を表示。Ver.2.3.4で保存できた画像を引き継いで、残りだけを再試行できます。</p></article>
 <article><h3>Ver.2.3.4</h3><p>「戦闘開始」の上にバトル画像の先読みを追加。初回や更新後に、キャラや敵、背景の表示待ちを短くできます。</p></article>
 <article><h3>Ver.2.3.3</h3><p>序盤の敵とボスのHP・攻撃力を下げ、WAVE15から成長ペースを上げました。武器や能力を強化したときの敵の強さの上がり幅も抑えました。</p></article>
 <article><h3>Ver.2.3.2</h3><p>スクロール中のキャラ画像表示を修正。「欲しい装備」で全22体から仲間を選べます。ゲーム概要の画像も更新しました。</p></article>

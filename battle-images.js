@@ -3,6 +3,9 @@
 const battleImages = (() => {
     const entries = new Map();
     const version = document.querySelector('meta[name="app-version"]').content;
+    // This patch ships the original 2.3.4 art. Reuse those cached files, even
+    // after a partial download. Later releases use their own revision by default.
+    const artVersion = version === '2.3.5' ? '2.3.4' : version;
     const panel = document.getElementById('battle-prep');
     const button = document.getElementById('btn-preload-images');
     const pauseButton = document.getElementById('btn-pause-preload');
@@ -11,14 +14,16 @@ const battleImages = (() => {
     const count = document.getElementById('prep-count');
     const status = document.getElementById('prep-status');
     const progress = document.getElementById('prep-progress');
+    const errorDetails = document.getElementById('prep-errors');
     let initialized = false;
     let cache = null;
     let job = null;
+    class ImageLoadError extends Error {}
 
     function add(file, revision) {
         if (entries.has(file)) return;
         const src = gameAssetUrl(revision ? file + '?v=' + revision : file);
-        entries.set(file, {file, src, background:'url("' + src + '")', ready:false, saved:false});
+        entries.set(file, {file, src, background:'url("' + src + '")', ready:false, saved:false, problem:''});
     }
     add('arena_atlas.png');
     add('terrain_marks.webp', '2.2.0');
@@ -39,6 +44,10 @@ const battleImages = (() => {
         button.disabled = state === 'checking' || state === 'loading' || state === 'done';
         pauseButton.hidden = state !== 'loading';
         progress.hidden = state !== 'loading' && state !== 'paused' && state !== 'error';
+        if (errorDetails) {
+            errorDetails.hidden = true;
+            errorDetails.open = false;
+        }
         status.textContent = title + '。' + description;
     }
     function showProgress() {
@@ -47,16 +56,29 @@ const battleImages = (() => {
         count.textContent = Math.floor(ready * 100 / entries.size) + '%';
         hint.textContent = ready + ' / ' + entries.size + ' 枚　出撃OK';
     }
-    function showResult(failed) {
-        const remaining = [...entries.values()].filter(entry => !entry.ready).length;
+    function showResult(reportErrors) {
+        const missing = [...entries.values()].filter(entry => !entry.ready);
+        const remaining = missing.length;
         const complete = entries.size - remaining;
         progress.value = complete;
         const detail = complete + ' / ' + entries.size + ' 枚';
         if (!remaining) {
             const saved = [...entries.values()].every(entry => entry.saved);
             display('done', 'バトル画像の準備完了', saved ? 'この端末に保存済み' : 'このページで使用できます', detail);
-        } else if (failed) {
-            display('error', '残り' + remaining + '枚を再試行', '接続を確認してもう一度タップ', detail);
+        } else if (reportErrors && missing.some(entry => entry.problem)) {
+            const reasons = missing.filter(entry => entry.problem).map(entry => entry.file + '　' + entry.problem);
+            const showList = reasons.length > 1 && errorDetails;
+            display('error', '残り' + remaining + '枚を再試行', showList ? '失敗した分だけ読み直します' : reasons[0], detail);
+            if (showList) {
+                const list = errorDetails.querySelector('ul');
+                list.textContent = '';
+                for (const reason of reasons) {
+                    const item = document.createElement('li');
+                    item.textContent = reason;
+                    list.appendChild(item);
+                }
+                errorDetails.hidden = false;
+            }
         } else if (complete) {
             display('paused', '画像の読み込みを再開', '残り' + remaining + '枚を準備します', detail);
         } else {
@@ -68,7 +90,7 @@ const battleImages = (() => {
     async function withTimeout(operation, milliseconds) {
         let timer;
         const expired = new Promise((_, reject) => {
-            timer = setTimeout(() => reject(new Error('読み込みがタイムアウトしました')), milliseconds);
+            timer = setTimeout(() => reject(new ImageLoadError('読み込みが時間切れになりました')), milliseconds);
         });
         try {
             return await Promise.race([operation, expired]);
@@ -77,48 +99,80 @@ const battleImages = (() => {
         }
     }
 
-    async function decode(src) {
+    async function decode(src, signal) {
         const image = new Image();
         image.decoding = 'async';
-        if (image.decode) {
+        const invalid = () => new ImageLoadError('画像データを開けません');
+        await new Promise((resolve, reject) => {
+            function finish(error) {
+                image.onload = image.onerror = null;
+                signal.removeEventListener('abort', cancel);
+                if (error) reject(error);
+                else resolve();
+            }
+            function cancel() {
+                finish(new DOMException('Aborted', 'AbortError'));
+                image.removeAttribute('src');
+            }
+            if (signal.aborted) return cancel();
+            signal.addEventListener('abort', cancel, {once:true});
+            image.onload = () => finish();
+            image.onerror = () => finish(invalid());
             image.src = src;
-            await image.decode();
-        } else {
-            await new Promise((resolve, reject) => {
-                image.onload = resolve;
-                image.onerror = reject;
-                image.src = src;
-            });
+        });
+        if (!image.naturalWidth || !image.naturalHeight) throw invalid();
+        if (image.decode) {
+            try {
+                await withTimeout(image.decode(), 4000);
+            } catch (_) {
+                // A browser may reject decode() after a successful load. Verify
+                // the image can actually be painted before accepting it.
+                const canvas = document.createElement('canvas');
+                canvas.width = canvas.height = 1;
+                try { canvas.getContext('2d').drawImage(image, 0, 0, 1, 1); }
+                catch (_) { throw invalid(); }
+            }
         }
-        if (!image.naturalWidth) throw new Error('画像を読み込めませんでした');
         return image;
     }
 
     async function load(entry, restore, priority, signal) {
-        // Keep one entry per file. A manual update token changes on every press,
-        // whereas the version only changes when a new build has been published.
         const key = new URL(entry.file, document.baseURI).href;
         let blob;
         if (restore) {
             const stored = await cache.match(key);
-            if (!stored || stored.headers.get('X-Game-Version') !== version) return;
+            if (!stored || stored.headers.get('X-Game-Version') !== artVersion) return;
             blob = await stored.blob();
         } else if (location.protocol !== 'file:') {
-            const response = await fetch(gameAssetUrl(entry.file + '?v=' + version), {signal, cache:'reload'});
-            if (!response.ok) throw new Error('HTTP ' + response.status);
+            const url = new URL(gameAssetUrl(entry.file + '?v=' + artVersion), document.baseURI);
+            if (entry.problem) url.searchParams.set('_image_retry', Date.now().toString(36));
+            const response = await fetch(url.href, {signal, cache:entry.problem ? 'no-store' : 'reload'});
+            if (response.status === 404 || response.status === 410) {
+                throw new ImageLoadError('公開先に画像がありません（HTTP ' + response.status + '）');
+            }
+            if (!response.ok) throw new ImageLoadError('公開先から取得できません（HTTP ' + response.status + '）');
+            if (response.headers.get('Content-Type')?.toLowerCase().includes('text/html')) {
+                throw new ImageLoadError('画像の代わりにHTMLが届きました');
+            }
             blob = await response.blob();
         }
-        if (signal.aborted || blob?.size === 0) return;
+        if (signal.aborted) return;
+        if (blob) {
+            if (!blob.size) throw new ImageLoadError('画像の中身が空です');
+            const type = entry.file.endsWith('.webp') ? 'image/webp' : 'image/png';
+            if (blob.type !== type) blob = blob.slice(0, blob.size, type);
+        }
         const src = blob ? URL.createObjectURL(blob) : entry.src;
         try {
             // Validate each new download before saving it. On subsequent visits
             // only decode the opening sprites up front to limit mobile memory use.
             const hot = priority.has(entry.file);
-            const image = !restore || hot ? await decode(src) : null;
+            const image = !restore || hot ? await decode(src, signal) : null;
             if (signal.aborted) return;
             entry.src = src;
             entry.background = 'url("' + src + '")';
             entry.ready = true;
+            entry.problem = '';
             if (hot || !blob) entry.image = image;
             if (entry.file === 'arena_atlas.png') {
                 document.getElementById('world-map').style.backgroundImage = entry.background;
@@ -128,7 +182,7 @@ const battleImages = (() => {
             if (restore) entry.saved = true;
             else if (cache && blob) {
                 try {
-                    await cache.put(key, new Response(blob, {headers:{'X-Game-Version':version}}));
+                    await withTimeout(cache.put(key, new Response(blob, {headers:{'X-Game-Version':artVersion}})), 5000);
                     entry.saved = true;
                 } catch (_) { /* A full or private browser can still play using the in-page images. */ }
             }
@@ -152,20 +206,22 @@ const battleImages = (() => {
             display('loading', '画像を読み込み中', '途中でも出撃できます', '');
             showProgress();
         }
-        let failed = false;
         async function worker() {
             while (queue.length && !active.paused) {
                 const entry = queue.shift();
                 const request = new AbortController();
                 active.requests.add(request);
                 try {
-                    await withTimeout(load(entry, restore, priority, request.signal), 30000);
-                } catch (_) {
+                    await withTimeout(load(entry, restore, priority, request.signal), 60000);
+                } catch (error) {
                     request.abort();
+                    if (!restore && !active.paused && !entry.ready) {
+                        entry.problem = error instanceof ImageLoadError ? error.message :
+                            (navigator.onLine === false ? 'オフラインです' : '通信が中断されました');
+                    }
                 } finally {
                     active.requests.delete(request);
                 }
-                if (!restore && !entry.ready) failed = true;
                 if (!restore) showProgress();
             }
         }
@@ -173,7 +229,7 @@ const battleImages = (() => {
             await Promise.all([worker(), worker(), worker()]);
         } finally {
             job = null;
-            showResult(failed && !active.paused);
+            showResult(!restore && !active.paused);
         }
     }
 

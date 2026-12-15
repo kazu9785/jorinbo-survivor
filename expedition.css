@@ -150,7 +150,18 @@
 #battle-prep[data-state="done"] { --prep-accent:#75ecc1; background:#133638; border-color:#35776e; }
 #battle-prep[data-state="done"] .prep-icon::before { clip-path:polygon(0 53%,12% 41%,38% 66%,88% 13%,100% 24%,38% 89%); }
 #battle-prep[data-state="done"] .prep-icon::after { display:none; }
-#battle-prep[data-state="error"] { --prep-accent:#ffcf86; border-color:#bb894b; }
+#battle-prep[data-state="error"] { --prep-accent:#ffcf86; border-color:#bb894b; flex-wrap:wrap; }
+#battle-prep[data-state="error"] #prep-hint { color:#ffe0ae; }
+#prep-errors {
+    flex:0 0 100%;
+    min-width:0;
+    box-sizing:border-box;
+    padding:0 12px 8px;
+    font-size:13px;
+    text-align:left;
+}
+#prep-errors summary { cursor:pointer; color:#ffe0ae; }
+#prep-errors ul { max-height:12em; overflow:auto; margin:6px 0 0; padding-left:1.25em; overflow-wrap:anywhere; }
 #mobile-battle-modes #btn-preload-images { padding:9px 11px; }
 #mobile-battle-modes .prep-copy { margin:0 9px; }
 #mobile-battle-modes #prep-label { font-size:14px; }
